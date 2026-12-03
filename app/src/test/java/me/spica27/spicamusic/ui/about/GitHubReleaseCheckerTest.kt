@@ -2,6 +2,7 @@ package me.spica27.spicamusic.ui.about
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,16 +36,16 @@ class GitHubReleaseCheckerTest {
 
         assertEquals(
             "https://example.test/no-telegram.apk",
-            preferredDownloadUrl(release, withTelegramApi = false),
+            preferredDownloadAsset(release, withTelegramApi = false)?.downloadUrl,
         )
         assertEquals(
             "https://example.test/with-telegram.apk",
-            preferredDownloadUrl(release, withTelegramApi = true),
+            preferredDownloadAsset(release, withTelegramApi = true)?.downloadUrl,
         )
     }
 
     @Test
-    fun downloadSelectionFallsBackToReleasePage() {
+    fun missingAssetDoesNotDownloadTheHtmlReleasePage() {
         val release =
             GitHubRelease(
                 tagName = "v1.3.9",
@@ -52,9 +53,6 @@ class GitHubReleaseCheckerTest {
                 assets = emptyList(),
             )
 
-        assertEquals(
-            "https://example.test/release",
-            preferredDownloadUrl(release, withTelegramApi = true),
-        )
+        assertNull(preferredDownloadAsset(release, withTelegramApi = true))
     }
 }

@@ -119,7 +119,7 @@ class MusicLiveUpdateManager(
 
         return NotificationCompat
             .Builder(appContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_music_note)
+            .setSmallIcon(R.drawable.ic_notification_music)
             .setContentTitle(state.title.ifBlank { appContext.getString(R.string.live_update_playing) })
             .setContentText(body)
             .setSubText(state.artist)

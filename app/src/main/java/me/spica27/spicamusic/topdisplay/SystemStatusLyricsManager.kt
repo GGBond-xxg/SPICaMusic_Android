@@ -220,7 +220,7 @@ class SystemStatusLyricsManager(
             val notification =
                 NotificationCompat
                     .Builder(app, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_music_note)
+                    .setSmallIcon(R.drawable.ic_notification_music)
                     .setContentTitle(state.title)
                     .setContentText(line)
                     .setSubText(state.artist)

@@ -99,7 +99,7 @@ internal class SpicaNotificationProvider(
 
             builder
                 .setContentTitle(metadata.title)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_notification_music)
                 .setContentText(metadata.artist)
                 .setLargeIcon(defaultNotificationArtwork())
             artworkMetadata = metadata

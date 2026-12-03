@@ -6,11 +6,12 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
-import java.util.Locale
 
 internal data class ReleaseAsset(
     val name: String,
     val downloadUrl: String,
+    val size: Long = 0,
+    val digest: String? = null,
 )
 
 internal data class GitHubRelease(
@@ -51,7 +52,14 @@ internal object GitHubReleaseChecker {
                         val name = asset.optString("name")
                         val url = asset.optString("browser_download_url")
                         if (name.isNotBlank() && url.isNotBlank()) {
-                            add(ReleaseAsset(name = name, downloadUrl = url))
+                            add(
+                                ReleaseAsset(
+                                    name,
+                                    url,
+                                    asset.optLong("size"),
+                                    asset.optString("digest").takeIf { it.startsWith("sha256:") },
+                                ),
+                            )
                         }
                     }
                 }
@@ -103,20 +111,18 @@ internal fun isVersionNewer(
     return false
 }
 
-internal fun preferredDownloadUrl(
+internal fun preferredDownloadAsset(
     release: GitHubRelease,
     withTelegramApi: Boolean,
-): String {
+): ReleaseAsset? {
     val suffix =
         if (withTelegramApi) {
             "with-telegram-api.apk"
         } else {
             "no-telegram-api.apk"
         }
-    return release.assets
-        .firstOrNull { it.name.lowercase(Locale.ROOT).endsWith(suffix) }
-        ?.downloadUrl
-        ?: release.pageUrl
+    val expectedName = "SPICaMusic-${release.tagName.removePrefix("v").removePrefix("V")}-$suffix"
+    return release.assets.firstOrNull { it.name.equals(expectedName, ignoreCase = true) }
 }
 
 private fun versionParts(value: String): List<Int> {

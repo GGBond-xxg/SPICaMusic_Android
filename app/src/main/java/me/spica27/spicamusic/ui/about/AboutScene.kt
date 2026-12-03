@@ -49,8 +49,6 @@ import me.spica27.spicamusic.R
 import me.spica27.spicamusic.ui.theme.Shapes
 import me.spica27.spicamusic.ui.theme.Spacing
 import me.spica27.spicamusic.ui.theme.glassSurface
-import me.spica27.spicamusic.ui.theme.GlassAlertDialog as AlertDialog
-import me.spica27.spicamusic.ui.theme.GlassTextButton as TextButton
 
 /** 当前项目、源项目与云端串流参考项目的 GitHub 地址。 */
 internal const val PROJECT_HOME_URL = "https://github.com/GGBond-xxg/SPICaMusic_Android"
@@ -244,48 +242,7 @@ class AboutScene : StackScene() {
         }
 
         availableRelease?.let { release ->
-            AlertDialog(
-                onDismissRequest = { availableRelease = null },
-                title = { Text(stringResource(R.string.about_update_available)) },
-                text = {
-                    Text(
-                        stringResource(
-                            R.string.about_update_message,
-                            BuildConfig.VERSION_NAME,
-                            release.tagName.removePrefix("v"),
-                        ),
-                    )
-                },
-                confirmButton = {
-                    me.spica27.spicamusic.ui.theme.GlassDialogActions {
-                        TextButton(onClick = { availableRelease = null }) {
-                            Text(stringResource(R.string.cancel))
-                        }
-                        TextButton(
-                            onClick = {
-                                IgnoredUpdateStore.ignore(context, release.tagName)
-                                availableRelease = null
-                            },
-                        ) {
-                            Text(stringResource(R.string.about_update_ignore))
-                        }
-                        TextButton(
-                            onClick = {
-                                val downloadUrl =
-                                    preferredDownloadUrl(
-                                        release = release,
-                                        withTelegramApi =
-                                            BuildConfig.TELEGRAM_API_ENCRYPTED.isNotBlank(),
-                                    )
-                                availableRelease = null
-                                openUrl(downloadUrl)
-                            },
-                        ) {
-                            Text(stringResource(R.string.about_update_upgrade))
-                        }
-                    }
-                },
-            )
+            AppUpdateDialog(release = release, onDismiss = { availableRelease = null })
         }
     }
 }

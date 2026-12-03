@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <provider>
+    <external-files-path name="app_updates" path="Download/updates/" />
     <cache-path
         name="cache"
         path="." />

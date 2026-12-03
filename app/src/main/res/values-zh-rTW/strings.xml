@@ -1041,4 +1041,17 @@
   <string name="listening_stats_incomplete_history">部分早期播放明細已裁剪，日期和音質依保留的紀錄統計。</string>
   <string name="listening_stats_error">暫時無法讀取聽歌統計。</string>
   <string name="listening_stats_scope">統計範圍為本機歌曲，暫不記錄雲端播放。</string>
+  <string name="about_update_downloading">下載中…</string>
+  <string name="about_update_waiting">等待恢復下載</string>
+  <string name="about_update_background">關閉彈窗後仍會繼續下載，再次檢查更新可查看進度。</string>
+  <string name="about_update_verifying">正在驗證安裝套件…</string>
+  <string name="about_update_ready">下載完成，點擊「安裝」更新應用程式。</string>
+  <string name="about_update_download_failed">下載或驗證失敗，請重試。</string>
+  <string name="about_update_install">安裝</string>
+  <string name="about_update_retry">重試</string>
+  <string name="about_update_close">關閉</string>
+  <string name="about_update_cancel_download">取消下載</string>
+  <string name="about_update_no_asset">此版本尚未提供適合目前版本類型的安裝套件，請稍後檢查更新。</string>
+  <string name="about_update_install_permission">請在系統設定中允許本應用程式安裝更新，然後點擊「安裝」。</string>
+  <string name="about_update_install_failed">無法開啟安裝程式，請檢查下載檔案後重試。</string>
 </resources>

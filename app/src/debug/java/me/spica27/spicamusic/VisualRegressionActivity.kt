@@ -59,7 +59,28 @@ class VisualRegressionActivity :
                 ) {
                     GlassBackdropHost {
                         val scene = intent.getStringExtra("scene")
-                        if (scene == "player" || scene == "realLyrics") {
+                        if (scene == "update") {
+                            var release by remember { mutableStateOf<me.spica27.spicamusic.ui.about.GitHubRelease?>(null) }
+                            var error by remember { mutableStateOf(false) }
+                            LaunchedEffect(Unit) {
+                                try {
+                                    release =
+                                        me.spica27.spicamusic.ui.about.GitHubReleaseChecker
+                                            .fetchLatest()
+                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    error = true
+                                }
+                            }
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                                if (error) Text("Release lookup failed", Modifier.statusBarsPadding().padding(24.dp))
+                                release?.let {
+                                    me.spica27.spicamusic.ui.about
+                                        .AppUpdateDialog(it, onDismiss = { finish() })
+                                }
+                            }
+                        } else if (scene == "player" || scene == "realLyrics") {
                             val player: me.spica27.spicamusic.ui.player.PlayerViewModel =
                                 org.koin.compose.viewmodel
                                     .koinActivityViewModel()

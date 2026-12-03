@@ -1045,4 +1045,17 @@
   <string name="listening_stats_incomplete_history">Some older play records were removed. Dates and formats use the available history.</string>
   <string name="listening_stats_error">Couldn’t load listening stats.</string>
   <string name="listening_stats_scope">Statistics cover local songs. Cloud playback is not recorded yet.</string>
+  <string name="about_update_downloading">Downloading…</string>
+  <string name="about_update_waiting">Waiting for the download to resume</string>
+  <string name="about_update_background">You can close this dialog; the download will continue.</string>
+  <string name="about_update_verifying">Verifying installation package…</string>
+  <string name="about_update_ready">Download complete. Tap Install to update.</string>
+  <string name="about_update_download_failed">Download or verification failed. Please retry.</string>
+  <string name="about_update_install">Install</string>
+  <string name="about_update_retry">Retry</string>
+  <string name="about_update_close">Close</string>
+  <string name="about_update_cancel_download">Cancel download</string>
+  <string name="about_update_no_asset">No installation package is available for this edition yet. Please check again later.</string>
+  <string name="about_update_install_permission">Allow this app to install updates in system settings, then tap Install.</string>
+  <string name="about_update_install_failed">Could not open the installer. Check the downloaded file and try again.</string>
 </resources>
