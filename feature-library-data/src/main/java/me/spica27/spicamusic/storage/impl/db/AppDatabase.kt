@@ -1,5 +1,6 @@
 package me.spica27.spicamusic.storage.impl.db
 
+import me.spica27.spicamusic.storage.impl.entity.ListeningDailyStatEntity
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
@@ -21,8 +22,8 @@ import me.spica27.spicamusic.storage.impl.entity.SongEntity
 @Database(
     entities = [SongEntity::class, PlaylistEntity::class, PlaylistSongCrossRefEntity::class,
         ExtraInfoEntity::class, PlayHistoryEntity::class, AlbumEntity::class,
-        ScanFolderEntity::class],
-    version = 15,
+        ScanFolderEntity::class, ListeningDailyStatEntity::class],
+    version = 16,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -34,6 +35,33 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun scanFolderDao(): ScanFolderDao
 
     companion object {
+        /** v15 → v16: 新增按日音质统计；从现有明细回填，保留全部歌曲、歌单和历史。 */
+        val MIGRATION_15_16 =
+            object : Migration(15, 16) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS `ListeningDailyStat` (
+                            `day` INTEGER NOT NULL, `mediaId` INTEGER NOT NULL, `format` TEXT NOT NULL,
+                            `playedDuration` INTEGER NOT NULL, `playCount` INTEGER NOT NULL,
+                            PRIMARY KEY(`day`, `mediaId`, `format`)
+                        )
+                        """.trimIndent(),
+                    )
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_ListeningDailyStat_mediaId` ON `ListeningDailyStat` (`mediaId`)")
+                    // 旧事件只有结算时间，按迁移时的本地日期归档。
+                    db.execSQL(
+                        """
+                        INSERT INTO ListeningDailyStat (day, mediaId, format, playedDuration, playCount)
+                        SELECT CAST(strftime('%s', date(time / 1000, 'unixepoch', 'localtime')) AS INTEGER) / 86400 AS day,
+                               mediaId, '', SUM(playedDuration), COUNT(*)
+                        FROM PlayHistory GROUP BY day, mediaId
+                        """.trimIndent(),
+                    )
+                }
+            }
+
+
         /** v5 → v6: Song 表新增 dateModified 列，用于增量扫描 */
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {

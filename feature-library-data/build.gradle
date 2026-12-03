@@ -67,6 +67,7 @@ dependencies {
   // Koin
   api libs.koin.androidx.compose
   implementation libs.timber
+  implementation libs.kotlinx.serialization.json
   testImplementation libs.junit
   androidTestImplementation libs.androidx.junit
   androidTestImplementation libs.androidx.espresso.core

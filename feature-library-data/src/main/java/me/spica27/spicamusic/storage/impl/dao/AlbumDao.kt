@@ -27,7 +27,12 @@ interface AlbumDao {
     }
 
     @Query("DELETE FROM albumentity WHERE id IN (:albumIds)")
-    fun deleteByIds(albumIds: List<String>)
+    fun deleteByIdsBatch(albumIds: List<String>)
+
+    @Transaction
+    fun deleteByIds(albumIds: List<String>) {
+        albumIds.distinct().chunked(500).forEach(::deleteByIdsBatch)
+    }
 
     @Transaction
     fun replaceByIds(

@@ -27,6 +27,7 @@ fun Song.toMediaItem(): MediaItem =
                 .setExtras(Bundle().apply {
                     putLong("mediaStoreId", mediaStoreId)
                     putLong("albumId", albumId)
+                    putString("mimeType", mimeType)
                     putInt("sampleRate", sampleRate)
                     putInt("bitRate", bitRate)
                     putInt("channels", channels)

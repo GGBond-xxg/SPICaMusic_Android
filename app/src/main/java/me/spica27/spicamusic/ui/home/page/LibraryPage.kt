@@ -109,6 +109,7 @@ import me.spica27.spicamusic.feature.library.domain.ScanFolder
 import me.spica27.spicamusic.ui.home.LocalBottomBarScrollConnection
 import me.spica27.spicamusic.ui.ignoredsongs.IgnoredSongsScene
 import me.spica27.spicamusic.ui.library.LibraryPageViewModel
+import me.spica27.spicamusic.ui.listeningstats.ListeningStatsScene
 import me.spica27.spicamusic.ui.model.PlaylistWithCover
 import me.spica27.spicamusic.ui.playlist.PlaylistCreatorScene
 import me.spica27.spicamusic.ui.playlistdetail.PlaylistDetailScene
@@ -193,7 +194,7 @@ fun LibraryPage() {
     val scope = rememberCoroutineScope()
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
-    val showStats = (weeklyStats?.totalPlayedDuration ?: 0L) > 0L
+    val showStats = true // Keep the statistics entry reachable even in an empty week.
     // 只有额外扫描目录会因 SAF 权限被撤销而失效；忽略目录仅存路径做过滤、不参与授权
     val hasInaccessibleFolders =
         remember(extraFolders) {
@@ -260,7 +261,8 @@ fun LibraryPage() {
             if (showStats) {
                 item(key = "weekly_stats", span = { GridItemSpan(maxLineSpan) }, contentType = "stats") {
                     WeeklyStatsStrip(
-                        stats = weeklyStats ?: return@item,
+                        stats = weeklyStats ?: PlayStats(),
+                        onClick = { path.push(ListeningStatsScene()) },
                         modifier =
                             Modifier
                                 .animateItem(
@@ -931,10 +933,11 @@ private fun InaccessibleFoldersNotice(
     }
 }
 
-/** 本周统计条：眉题 + 三格明细，纯展示不可点击 */
+/** 本周统计入口，点击查看趋势、排行与音质分布。 */
 @Composable
 private fun WeeklyStatsStrip(
     stats: PlayStats,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hoursMinutesFmt = stringResource(R.string.hours_minutes)
@@ -951,11 +954,12 @@ private fun WeeklyStatsStrip(
                     MaterialTheme.colorScheme.surfaceContainerLow,
                     tint = MaterialTheme.colorScheme.surfaceContainerLow,
                     opacity = 0.7f,
-                ).padding(Spacing.Large),
+                ).clickHighlight(onClick = onClick)
+                .padding(Spacing.Large),
         verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
     ) {
         Text(
-            text = stringResource(R.string.weekly_listening_overview),
+            text = stringResource(R.string.listening_stats) + " · " + stringResource(R.string.weekly_listening_overview),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

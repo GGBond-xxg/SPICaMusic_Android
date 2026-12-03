@@ -27,10 +27,20 @@ interface SongDao {
     suspend fun likeSongs(id: Long, like: Boolean)
 
     @Query("UPDATE song SET `like` = :like WHERE( songId IN (:ids))")
-    suspend fun likeSongs(ids: List<Long>, like: Boolean)
+    suspend fun likeSongsBatch(ids: List<Long>, like: Boolean)
+
+    @Transaction
+    suspend fun likeSongs(ids: List<Long>, like: Boolean) {
+        ids.distinct().chunked(500).forEach { chunk -> likeSongsBatch(chunk, like) }
+    }
 
     @Query("UPDATE song SET `like` = :like WHERE( mediaStoreId IN (:mediaStoreIds))")
-    suspend fun likeSongsByMediaStoreIds(mediaStoreIds: List<Long>, like: Boolean)
+    suspend fun likeSongsByMediaStoreIdsBatch(mediaStoreIds: List<Long>, like: Boolean)
+
+    @Transaction
+    suspend fun likeSongsByMediaStoreIds(mediaStoreIds: List<Long>, like: Boolean) {
+        mediaStoreIds.distinct().chunked(500).forEach { chunk -> likeSongsByMediaStoreIdsBatch(chunk, like) }
+    }
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(songs: List<SongEntity>)
@@ -38,8 +48,16 @@ interface SongDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertSync(songs: List<SongEntity>)
 
-    @Query("DELETE FROM song WHERE mediaStoreId NOT IN (:mediaIds)")
-    suspend fun deleteSongsNotInList(mediaIds: List<Long>)
+    @Query("SELECT mediaStoreId FROM song")
+    suspend fun getStoredMediaIds(): List<Long>
+
+    // NOT IN cannot be divided into independent deletes: each batch would erase
+    // songs retained by the other batches. Compute the complete difference first.
+    @Transaction
+    suspend fun deleteSongsNotInList(mediaIds: List<Long>) {
+        val retained = mediaIds.toHashSet()
+        deleteSongsByMediaStoreIds(getStoredMediaIds().filterNot { it in retained })
+    }
 
     @Query("SELECT * FROM song WHERE displayName LIKE '%' ||:name|| '%' OR artist LIKE '%' ||:name|| '%'")
     fun getsSongsFromName(name: String): Flow<List<SongEntity>>
@@ -67,7 +85,12 @@ interface SongDao {
      * 用于解决 N+1 查询问题
      */
     @Query("SELECT * FROM song WHERE mediaStoreId IN (:ids) AND (isIgnore == 0)")
-    suspend fun getSongsByMediaStoreIds(ids: List<Long>): List<SongEntity>
+    suspend fun getSongsByMediaStoreIdsBatch(ids: List<Long>): List<SongEntity>
+
+    @Transaction
+    suspend fun getSongsByMediaStoreIds(ids: List<Long>): List<SongEntity> {
+        return ids.distinct().chunked(500).flatMap { chunk -> getSongsByMediaStoreIdsBatch(chunk) }
+    }
 
     @Query("SELECT * FROM song WHERE songId == :id")
     fun getSongFlowWithId(id: Long): Flow<SongEntity?>
@@ -166,7 +189,12 @@ interface SongDao {
     suspend fun getAllScanInfo(): List<SongScanInfo>
 
     @Query("SELECT songId, mediaStoreId, albumId, dateModified, waveformData, `like`, isIgnore, sort FROM song WHERE mediaStoreId IN (:mediaStoreIds)")
-    suspend fun getScanInfoByMediaStoreIds(mediaStoreIds: List<Long>): List<SongScanInfo>
+    suspend fun getScanInfoByMediaStoreIdsBatch(mediaStoreIds: List<Long>): List<SongScanInfo>
+
+    @Transaction
+    suspend fun getScanInfoByMediaStoreIds(mediaStoreIds: List<Long>): List<SongScanInfo> {
+        return mediaStoreIds.distinct().chunked(500).flatMap { chunk -> getScanInfoByMediaStoreIdsBatch(chunk) }
+    }
 
     /**
      * 使用 Upsert 策略批量插入或更新歌曲
@@ -179,7 +207,12 @@ interface SongDao {
      * 根据 mediaStoreId 列表批量删除歌曲（已从 MediaStore 中移除的）
      */
     @Query("DELETE FROM song WHERE mediaStoreId IN (:mediaStoreIds)")
-    suspend fun deleteSongsByMediaStoreIds(mediaStoreIds: List<Long>)
+    suspend fun deleteSongsByMediaStoreIdsBatch(mediaStoreIds: List<Long>)
+
+    @Transaction
+    suspend fun deleteSongsByMediaStoreIds(mediaStoreIds: List<Long>) {
+        mediaStoreIds.distinct().chunked(500).forEach { chunk -> deleteSongsByMediaStoreIdsBatch(chunk) }
+    }
 
     /**
      * 增量更新入口：删除已移除的歌曲 + upsert 变更的歌曲
@@ -209,7 +242,20 @@ interface SongDao {
 
     /** 随机取 [limit] 首歌曲，排除 [excludeIds] 中的 mediaStoreId，不含已忽略 */
     @Query("SELECT * FROM song WHERE mediaStoreId NOT IN (:excludeIds) AND isIgnore == 0 ORDER BY RANDOM() LIMIT :limit")
-    suspend fun getRandomSongsExcluding(excludeIds: List<Long>, limit: Int): List<SongEntity>
+    suspend fun getRandomSongsExcludingBatch(excludeIds: List<Long>, limit: Int): List<SongEntity>
+
+    @Query("SELECT mediaStoreId FROM song WHERE isIgnore == 0 ORDER BY RANDOM()")
+    suspend fun getRandomMediaIds(): List<Long>
+
+    @Transaction
+    suspend fun getRandomSongsExcluding(excludeIds: List<Long>, limit: Int): List<SongEntity> {
+        if (limit <= 0) return emptyList()
+        val excluded = excludeIds.toHashSet()
+        if (excluded.size <= 500) return getRandomSongsExcludingBatch(excluded.toList(), limit)
+        val selected = getRandomMediaIds().asSequence().filterNot { it in excluded }.take(limit).toList()
+        val songs = getSongsByMediaStoreIds(selected).associateBy { it.mediaStoreId }
+        return selected.mapNotNull(songs::get)
+    }
 
     @Query("SELECT * FROM song WHERE isIgnore == 1")
     fun getIgnoreSongsFlow(): Flow<List<SongEntity>>
@@ -228,10 +274,20 @@ interface SongDao {
     fun ignoreByMediaStoreId(mediaStoreId: Long, isIgnore: Boolean)
 
     @Query("UPDATE song SET isIgnore = :isIgnore WHERE songId IN (:ids)")
-    fun ignoreSongs(ids: List<Long>,isIgnore: Boolean)
+    fun ignoreSongsBatch(ids: List<Long>,isIgnore: Boolean)
+
+    @Transaction
+    fun ignoreSongs(ids: List<Long>,isIgnore: Boolean) {
+        ids.distinct().chunked(500).forEach { chunk -> ignoreSongsBatch(chunk, isIgnore) }
+    }
 
     @Query("UPDATE song SET isIgnore = :isIgnore WHERE mediaStoreId IN (:mediaStoreIds)")
-    fun ignoreSongsByMediaStoreIds(mediaStoreIds: List<Long>, isIgnore: Boolean)
+    fun ignoreSongsByMediaStoreIdsBatch(mediaStoreIds: List<Long>, isIgnore: Boolean)
+
+    @Transaction
+    fun ignoreSongsByMediaStoreIds(mediaStoreIds: List<Long>, isIgnore: Boolean) {
+        mediaStoreIds.distinct().chunked(500).forEach { chunk -> ignoreSongsByMediaStoreIdsBatch(chunk, isIgnore) }
+    }
 
     /**
      * 搜索歌曲（关键词匹配）

@@ -25,6 +25,11 @@ import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import me.spica27.spicamusic.common.entity.AudioSourceFormat
+import me.spica27.spicamusic.player.impl.utils.audioSourceFormat
+import me.spica27.spicamusic.player.impl.utils.selectedAudioFormat
+import kotlinx.coroutines.CancellationException
+import org.json.JSONObject
 import me.spica27.spicamusic.common.entity.PlayHistory
 import me.spica27.spicamusic.player.api.IFFTProcessor
 import me.spica27.spicamusic.player.api.IMusicPlayer
@@ -127,6 +132,7 @@ class SpicaPlayer(
 
     // 记录当前播放会话的开始信息，用于计算 playedDuration
     private var playSessionMediaId: String? = null
+    private var playSessionAudioFormat = AudioSourceFormat()
     private var isRecordingPlay: Boolean = false
     private val playbackDurationTracker = PlaybackDurationTracker()
 
@@ -532,13 +538,7 @@ class SpicaPlayer(
                         source = "",
                         extra = extra,
                     )
-                    launch(Dispatchers.IO) {
-                        try {
-                            playHistoryRepository.addPlayHistory(ph)
-                        } catch (e: Exception) {
-                            Timber.e(e)
-                        }
-                    }
+                    savePlayHistory(ph)
                 }
             }
             clearPlaySession()
@@ -569,7 +569,7 @@ class SpicaPlayer(
         reason: Int,
     ) {
         val previousMediaId = playSessionMediaId
-        if (previousMediaId != null && isRecordingPlay) {
+        if (previousMediaId?.toLongOrNull() != null && isRecordingPlay) {
             val now = SystemClock.elapsedRealtime()
             val dur = _currentDuration.value
             val rawPlayedDuration = playbackDurationTracker.playedDurationFromElapsed(now)
@@ -580,7 +580,7 @@ class SpicaPlayer(
             if (playedDuration > 0L) {
                 val extra = buildExtraFromMetadata(_currentMediaMetadata.value)
                 val ph = PlayHistory(
-                    songId = previousMediaId.toLongOrNull() ?: 0L,
+                    songId = previousMediaId.toLong(),
                     playTime = System.currentTimeMillis(),
                     playCount = 1,
                     userId = null,
@@ -596,13 +596,7 @@ class SpicaPlayer(
                     source = "",
                     extra = extra,
                 )
-                launch(Dispatchers.IO) {
-                    try {
-                        playHistoryRepository.addPlayHistory(ph)
-                    } catch (e: Exception) {
-                        Timber.e(e)
-                    }
-                }
+                savePlayHistory(ph)
             }
         }
 
@@ -643,6 +637,8 @@ class SpicaPlayer(
         positionMs: Long,
     ) {
         playSessionMediaId = mediaId
+        playSessionAudioFormat = browserInstance?.currentMediaItem
+            ?.takeIf { it.mediaId == mediaId }?.audioSourceFormat() ?: AudioSourceFormat()
         playbackDurationTracker.beginSession(
             positionMs = positionMs,
             nowMs = SystemClock.elapsedRealtime(),
@@ -654,6 +650,7 @@ class SpicaPlayer(
         playbackDurationTracker.clear()
         isRecordingPlay = false
         playSessionMediaId = null
+        playSessionAudioFormat = AudioSourceFormat()
     }
 
     override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
@@ -671,7 +668,28 @@ class SpicaPlayer(
         }
     }
 
+    private fun savePlayHistory(history: PlayHistory) {
+        val format = playSessionAudioFormat
+        launch(Dispatchers.IO) {
+            try {
+                playHistoryRepository.addPlayHistory(history, format)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.e(error)
+            }
+        }
+    }
+
     override fun onEvents(player: Player, events: Player.Events) {
+        if (events.containsAny(Player.EVENT_TRACKS_CHANGED, Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+            val item = player.currentMediaItem?.takeIf { it.mediaId == playSessionMediaId }
+            if (item != null) {
+                player.currentTracks.selectedAudioFormat()?.let { format ->
+                    playSessionAudioFormat = format.audioSourceFormat(item.audioSourceFormat())
+                }
+            }
+        }
         // Duration can arrive with timeline preparation without a metadata change.
         _currentMediaItem.value = player.currentMediaItem
         _currentMediaMetadata.value = player.mediaMetadata
@@ -789,6 +807,6 @@ class SpicaPlayer(
         val title = metadata?.title?.toString() ?: metadata?.displayTitle?.toString() ?: ""
         val artist = metadata?.artist ?: ""
         val album = metadata?.albumTitle ?: ""
-        return "{\"title\":\"$title\",\"artist\":\"$artist\",\"album\":\"$album\"}"
+        return JSONObject().put("title", title).put("artist", artist).put("album", album).toString()
     }
 }

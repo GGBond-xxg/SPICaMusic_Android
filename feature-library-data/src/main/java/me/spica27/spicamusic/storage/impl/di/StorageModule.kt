@@ -36,6 +36,7 @@ val storageModule = module {
             AppDatabase.MIGRATION_9_10,
             AppDatabase.MIGRATION_12_13,
             AppDatabase.MIGRATION_13_14,
+            AppDatabase.MIGRATION_15_16,
         )
             // 开发阶段允许破坏性迁移，发布时应添加正式的 Migration
             .fallbackToDestructiveMigration(false)
@@ -53,7 +54,7 @@ val storageModule = module {
     // Repositories - 通过接口暴露
     single<ISongRepository> { SongRepositoryImpl(get()) }
     single<IPlaylistRepository> { PlaylistRepositoryImpl(get(), get()) }
-    single<IPlayHistoryRepository> { PlayHistoryRepositoryImpl(get()) }
+    single<IPlayHistoryRepository> { PlayHistoryRepositoryImpl(get(), get()) }
     single<IAlbumRepository> { AlbumRepositoryImpl(get()) }
     single<ILyricRepository> { LyricRepositoryImpl(get()) }
     single<IScanFolderRepository> { ScanFolderRepositoryImpl(get()) }
