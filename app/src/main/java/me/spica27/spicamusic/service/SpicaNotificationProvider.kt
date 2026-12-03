@@ -59,6 +59,21 @@ internal class SpicaNotificationProvider(
     }
 
     private val channelId: String = DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID
+
+    // Xiaomi's media card displays this resource in full color as the artwork's app badge.
+    // Restore its launcher icon; other SystemUI implementations (including vivo) tint only
+    // the alpha mask, so they need the transparent four-bar icon to avoid a solid square.
+    private val mediaSmallIcon =
+        if (listOf(Build.MANUFACTURER, Build.BRAND).any { name ->
+                name.equals("xiaomi", ignoreCase = true) ||
+                    name.equals("redmi", ignoreCase = true) ||
+                    name.equals("poco", ignoreCase = true)
+            }
+        ) {
+            R.mipmap.ic_launcher
+        } else {
+            R.drawable.ic_notification_music
+        }
     private val channelName: String by lazy { context.getString(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_NAME_RESOURCE_ID) }
     private val notificationIdProvider =
         NotificationIdProvider { session: MediaSession? ->
@@ -99,7 +114,7 @@ internal class SpicaNotificationProvider(
 
             builder
                 .setContentTitle(metadata.title)
-                .setSmallIcon(R.drawable.ic_notification_music)
+                .setSmallIcon(mediaSmallIcon)
                 .setContentText(metadata.artist)
                 .setLargeIcon(defaultNotificationArtwork())
             artworkMetadata = metadata
