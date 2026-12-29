@@ -8,6 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +25,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +46,7 @@ internal fun AppUpdateDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val compactActions = LocalConfiguration.current.screenWidthDp < 600
     val downloader = remember { AppUpdateDownloader(context) }
     val asset = remember(release) { preferredDownloadAsset(release, BuildConfig.TELEGRAM_API_ENCRYPTED.isNotBlank()) }
     val flow = remember(asset, downloader) { asset?.let(downloader::observe) }
@@ -110,9 +115,20 @@ internal fun AppUpdateDialog(
             }
         },
         confirmButton = {
-            GlassDialogActions {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.about_update_close)) }
-                if (state is UpdateDownloadState.Downloading) {
+            val actions: @Composable (Modifier) -> Unit = { buttonModifier ->
+                val buttonPadding = if (compactActions) PaddingValues(horizontal = 4.dp) else androidx.compose.material3.ButtonDefaults.TextButtonContentPadding
+                TextButton(onClick = onDismiss, modifier = buttonModifier, contentPadding = buttonPadding) {
+                    Text(stringResource(R.string.about_update_close), maxLines = if (compactActions) 1 else Int.MAX_VALUE)
+                }
+                if (compactActions) {
+                    TextButton(onClick = {
+                        if (busy) {
+                            scope.launch { asset?.let { downloader.cancel(it) } }
+                        } else onDismiss()
+                    }, modifier = buttonModifier, contentPadding = buttonPadding) {
+                        Text(stringResource(R.string.cancel), maxLines = if (compactActions) 1 else Int.MAX_VALUE)
+                    }
+                } else if (state is UpdateDownloadState.Downloading) {
                     TextButton(onClick = {
                         scope.launch { asset?.let { downloader.cancel(it) } }
                     }) { Text(stringResource(R.string.about_update_cancel_download)) }
@@ -123,6 +139,8 @@ internal fun AppUpdateDialog(
                     }) { Text(stringResource(R.string.about_update_ignore)) }
                 }
                 TextButton(
+                    modifier = buttonModifier,
+                    contentPadding = buttonPadding,
                     enabled = asset != null && !busy,
                     onClick = {
                         if (state is UpdateDownloadState.Ready) {
@@ -157,13 +175,20 @@ internal fun AppUpdateDialog(
                         stringResource(
                             when {
                                 state is UpdateDownloadState.Ready -> R.string.about_update_install
+                                compactActions -> R.string.about_update_download_action
                                 busy -> R.string.about_update_downloading
                                 state == UpdateDownloadState.Failed || actionError -> R.string.about_update_retry
                                 else -> R.string.about_update_upgrade
                             },
                         ),
+                        maxLines = if (compactActions) 1 else Int.MAX_VALUE,
                     )
                 }
+            }
+            if (compactActions) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { actions(Modifier) }
+            } else {
+                GlassDialogActions { actions(Modifier) }
             }
         },
     )

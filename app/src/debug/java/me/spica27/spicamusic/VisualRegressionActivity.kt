@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -41,7 +42,24 @@ class VisualRegressionActivity :
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent.getBooleanExtra("landscape", false)) {
+        if (intent.getStringExtra("scene") == "crash") {
+            val preview = me.spica27.spicamusic.crash.Crash(
+                title = "Layout preview",
+                message = "用于检查平板崩溃页面的布局，此预览不会触发异常。",
+                causeClass = "me.spica27.spicamusic.DebugLayoutPreview",
+                causeFile = "LayoutPreview.kt", causeLine = "1",
+                buildVersion = BuildConfig.VERSION_NAME,
+                deviceInfo = "${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}",
+                stackTrace = (1..30).joinToString("\n") { "Preview frame $it: layout diagnostics / scrollable details" },
+            )
+            startActivity(android.content.Intent(this, me.spica27.spicamusic.crash.CrashActivity::class.java)
+                .putExtra(me.spica27.spicamusic.crash.CrashActivity.ARG_CLASH_MODEL, preview))
+            finish()
+            return
+        }
+        if (intent.getBooleanExtra("phone", false)) {
+            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else if (intent.getBooleanExtra("landscape", false)) {
             requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         }
         val timer = intent.getBooleanExtra("timer", false)
@@ -49,7 +67,13 @@ class VisualRegressionActivity :
         val dark = intent.getBooleanExtra("dark", true)
         val scale = intent.getFloatExtra("fontScale", 1f).coerceIn(1f, 2f)
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(if (intent.getBooleanExtra("tablet", false)) (android.content.res.Resources.getSystem().configuration.densityDpi / 160f) else LocalDensity.current.density, scale)) {
+            val configuration = android.content.res.Configuration(LocalConfiguration.current).apply {
+                if (intent.getBooleanExtra("phone", false)) {
+                    screenWidthDp = 375
+                    smallestScreenWidthDp = 375
+                }
+            }
+            CompositionLocalProvider(LocalConfiguration provides configuration, LocalDensity provides Density(if (intent.getBooleanExtra("tablet", false)) (android.content.res.Resources.getSystem().configuration.densityDpi / 160f) else LocalDensity.current.density, scale)) {
                 SPICaMusicTheme(
                     darkTheme = dark,
                     themeColor = Color(0xFF103D5A),

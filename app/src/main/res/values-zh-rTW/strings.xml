@@ -1054,4 +1054,5 @@
   <string name="about_update_no_asset">此版本尚未提供適合目前版本類型的安裝套件，請稍後檢查更新。</string>
   <string name="about_update_install_permission">請在系統設定中允許本應用程式安裝更新，然後點擊「安裝」。</string>
   <string name="about_update_install_failed">無法開啟安裝程式，請檢查下載檔案後重試。</string>
+  <string name="about_update_download_action">下載</string>
 </resources>

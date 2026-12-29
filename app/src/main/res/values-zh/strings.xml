@@ -1018,4 +1018,5 @@
   <string name="about_update_no_asset">此版本暂未提供适合当前版本类型的安装包，请稍后检查更新。</string>
   <string name="about_update_install_permission">请在系统设置中允许本应用安装更新，然后点击“安装”。</string>
   <string name="about_update_install_failed">无法打开安装程序，请检查下载文件后重试。</string>
+  <string name="about_update_download_action">下载</string>
 </resources>
