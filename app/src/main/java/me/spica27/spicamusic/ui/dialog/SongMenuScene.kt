@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -411,25 +412,29 @@ private fun SongMenuContent(
     onIgnoreSong: (() -> Unit)?,
     onDownload: (() -> Unit)? = null,
 ) {
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val tablet = configuration.screenWidthDp >= 600
+    val panelShape = if (tablet) RoundedCornerShape(28.dp) else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     Box(
         modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = if (tablet) Alignment.Center else Alignment.BottomCenter,
     ) {
         Column(
             modifier =
                 Modifier
+                    .then(if (tablet) Modifier.widthIn(max = 560.dp).heightIn(max = (configuration.screenHeightDp.dp - 160.dp).coerceAtLeast(240.dp)) else Modifier)
                     .fillMaxWidth()
-                    .clip(
-                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                    ).glassSurface(
-                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    .clip(panelShape)
+                    .glassSurface(
+                        shape = panelShape,
                         MaterialTheme.colorScheme.surface,
                         tint = MaterialTheme.colorScheme.surface,
                         opacity = 0.7f,
-                    ).navigationBarsPadding()
+                    ).then(if (tablet) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                    .navigationBarsPadding()
                     .padding(bottom = 12.dp),
         ) {
-            Box(
+            if (!tablet) Box(
                 modifier =
                     Modifier
                         .padding(top = 10.dp)

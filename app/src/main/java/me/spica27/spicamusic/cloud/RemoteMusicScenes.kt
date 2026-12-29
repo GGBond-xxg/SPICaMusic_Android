@@ -15,6 +15,9 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -97,6 +100,8 @@ import me.spica27.spicamusic.ui.theme.Shapes
 import me.spica27.spicamusic.ui.theme.appPageBackground
 import me.spica27.spicamusic.ui.theme.glassSurface
 import me.spica27.spicamusic.ui.widget.AudioCover
+import me.spica27.spicamusic.ui.widget.PlaylistHeroCover
+import me.spica27.spicamusic.ui.widget.rememberPlaylistFirstCover
 import me.spica27.spicamusic.ui.widget.StableAudioCover
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -768,18 +773,19 @@ class NeteasePlaylistScene(
                     PaddingValues(
                         start = 0.dp,
                         end = 0.dp,
-                        top = padding.calculateTopPadding(),
-                        bottom = 200.dp,
+                        top = 0.dp,
+                        bottom = me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(),
                     ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 item(key = "playlist_header", contentType = "header") {
                     OnlinePlaylistHeader(
                         name = value.playlist.name,
+                        coverCacheKey = "catalog:${value.stableId}",
                         songCount = songs.size.takeIf { it > 0 } ?: value.playlist.songCount,
-                        coverUri = value.playlist.coverUrl?.let(Uri::parse),
+                        coverUri = value.playlist.coverUrl?.takeIf(String::isNotBlank)?.let(Uri::parse),
+                        firstTrackCoverUri = songs.firstOrNull()?.artworkUri,
                         transition = transition,
-                        retainedPainter = transitionCoverPainter,
                         playEnabled = songs.isNotEmpty(),
                         onPlayAll = {
                             songs.firstOrNull()?.let { first ->
@@ -902,16 +908,18 @@ class QqPlaylistScene(
                     PaddingValues(
                         start = 0.dp,
                         end = 0.dp,
-                        top = padding.calculateTopPadding(),
-                        bottom = 200.dp,
+                        top = 0.dp,
+                        bottom = me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(),
                     ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 item(key = "playlist_header", contentType = "header") {
                     OnlinePlaylistHeader(
                         name = playlist.name,
+                        coverCacheKey = "remote:${state.selectedAccount?.id}:${playlist.id}",
                         songCount = songs.size.takeIf { it > 0 } ?: playlist.songCount,
-                        coverUri = playlist.coverUrl?.let(Uri::parse),
+                        coverUri = playlist.coverUrl?.takeIf(String::isNotBlank)?.let(Uri::parse),
+                        firstTrackCoverUri = songs.firstOrNull()?.artworkUrl?.let(Uri::parse),
                         playEnabled = songs.isNotEmpty(),
                         onPlayAll = {
                             songs.firstOrNull()?.let { first ->
@@ -1077,22 +1085,23 @@ class CloudUserPlaylistScene(
                     PaddingValues(
                         start = 0.dp,
                         end = 0.dp,
-                        top = padding.calculateTopPadding(),
-                        bottom = 200.dp,
+                        top = 0.dp,
+                        bottom = me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(),
                     ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 item(key = "playlist_header", contentType = "header") {
                     OnlinePlaylistHeader(
                         name = currentPlaylist.name,
+                        coverCacheKey = "user:${currentPlaylist.accountId}:${currentPlaylist.id}",
                         songCount = currentPlaylist.songs.size,
-                        coverUri =
+                        coverUri = null,
+                        firstTrackCoverUri =
                             currentPlaylist.songs
                                 .firstOrNull()
                                 ?.artworkUrl
                                 ?.let(Uri::parse),
                         transition = transition,
-                        retainedPainter = transitionCoverPainter,
                         playEnabled = currentPlaylist.songs.isNotEmpty(),
                         onPlayAll = {
                             currentPlaylist.songs.firstOrNull()?.let { first ->
@@ -1168,37 +1177,29 @@ class CloudUserPlaylistScene(
 @Composable
 private fun OnlinePlaylistHeader(
     name: String,
+    coverCacheKey: String,
     songCount: Int,
     coverUri: Uri?,
+    firstTrackCoverUri: Uri? = null,
     playEnabled: Boolean,
     onPlayAll: () -> Unit,
     transition: GeometryTransition? = null,
-    retainedPainter: Painter? = null,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        StableAudioCover(
+        val heroHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.38f).coerceIn(160.dp, 300.dp)
+        PlaylistHeroCover(
             uri = coverUri,
-            retainedPainter = retainedPainter,
-            modifier =
-                Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(180.dp)
-                    .clip(Shapes.LargeCornerBasedShape)
-                    .then(if (transition != null) Modifier.geometryTarget(transition) else Modifier)
-                    .graphicsLayer { alpha = if (transition?.shouldShowTarget() != false) 1f else 0f },
-            placeHolder = {
-                Box(
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Default.MusicNote, null, modifier = Modifier.size(48.dp))
-                }
-            },
+            fallbackUri = rememberPlaylistFirstCover(coverCacheKey, firstTrackCoverUri, empty = songCount == 0),
+            modifier = Modifier.fillMaxWidth().height(heroHeight)
+                .padding(top = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600)
+                    WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp)
+                .then(if (transition != null) Modifier.geometryTarget(transition) else Modifier)
+                .graphicsLayer { alpha = if (transition?.shouldShowTarget() != false) 1f else 0f },
         )
-        Column {
+        Column(Modifier.padding(horizontal = 20.dp)) {
             Text(
                 name,
                 style = MaterialTheme.typography.headlineSmall,
@@ -1212,7 +1213,7 @@ private fun OnlinePlaylistHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Button(onClick = onPlayAll, enabled = playEnabled, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = onPlayAll, enabled = playEnabled, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             Icon(Icons.Default.PlayArrow, null)
             Text(stringResource(R.string.play_all_songs))
         }
@@ -1840,33 +1841,30 @@ private fun RemoteSceneScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Box(Modifier.fillMaxSize().appPageBackground()) {
-        if (playlistAppearance && headerVisible) {
-            Box(
-                Modifier.fillMaxWidth().height(400.dp).background(
-                    Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                            androidx.compose.ui.graphics.Color.Transparent,
-                        ),
-                    ),
-                ),
-            )
-        }
         Scaffold(
             containerColor = if (playlistAppearance) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
                     colors =
                         TopAppBarDefaults.topAppBarColors(
-                            containerColor = if (playlistAppearance) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
+                            containerColor = if (playlistAppearance && headerVisible) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
                         ),
                     title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
+                        IconButton(onClick = onBack,
+                            modifier = if (playlistAppearance && headerVisible) Modifier.background(
+                                MaterialTheme.colorScheme.background.copy(alpha = 0.8f), RoundedCornerShape(24.dp),
+                            ) else Modifier) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
                         }
                     },
-                    actions = actions,
+                    actions = {
+                        if (playlistAppearance && headerVisible) {
+                            Row(Modifier.padding(end = 8.dp).background(
+                                MaterialTheme.colorScheme.background.copy(alpha = 0.8f), RoundedCornerShape(24.dp),
+                            ), content = actions)
+                        } else actions()
+                    },
                 )
             },
             content = content,

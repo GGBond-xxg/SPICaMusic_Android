@@ -75,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.google.common.collect.ImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -137,6 +138,8 @@ private object LyricUIConstants {
 enum class LyricsDisplayMode {
     Fullscreen,
     Compact,
+    /** Tablet now-playing excerpt: smaller type and tighter spacing for long lines. */
+    PlayerPreview,
 }
 
 /** 用户选择的歌词横向排版方式。 */
@@ -226,6 +229,19 @@ private fun rememberLyricsUIStyle(
                     itemSpacing = 12.dp * lineSpacing,
                     horizontalPadding = 24.dp,
                     verticalPadding = 16.dp * lineSpacing,
+                )
+
+            LyricsDisplayMode.PlayerPreview ->
+                LyricsUIStyle(
+                    mainTextStyle = typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontFamily = fontFamily),
+                    translationTextStyle = typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp, fontFamily = fontFamily),
+                    wordsTextStyle = typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontFamily),
+                    wordsTranslationTextStyle = typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp, fontFamily = fontFamily),
+                    activeScale = 1.02f,
+                    scaleSafetyGutter = 4.dp,
+                    itemSpacing = 6.dp,
+                    horizontalPadding = 0.dp,
+                    verticalPadding = 4.dp,
                 )
 
             LyricsDisplayMode.Compact ->

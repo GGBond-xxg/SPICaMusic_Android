@@ -30,6 +30,9 @@ class SettingsUseCases(
         val DYNAMIC_COVER_TYPE = PreferencesManager.Keys.DYNAMIC_COVER_TYPE
         val PROGRESS_BAR_STYLE = PreferencesManager.Keys.PROGRESS_BAR_STYLE
         val FINDER_HERO_SOURCE = PreferencesManager.Keys.FINDER_HERO_SOURCE
+        val MUSIC_SONG_SORT_ID = PreferencesManager.Keys.MUSIC_SONG_SORT_ID
+        val MUSIC_ALBUM_SORT_ID = PreferencesManager.Keys.MUSIC_ALBUM_SORT_ID
+        val MUSIC_ARTIST_SORT_ID = PreferencesManager.Keys.MUSIC_ARTIST_SORT_ID
         val EQ_ENABLED = PreferencesManager.Keys.EQ_ENABLED
         val EQ_BANDS = PreferencesManager.Keys.EQ_BANDS
         val REVERB_ENABLED = PreferencesManager.Keys.REVERB_ENABLED

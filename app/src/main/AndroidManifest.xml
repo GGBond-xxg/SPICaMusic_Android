@@ -105,7 +105,7 @@
             android:exported="true"
             android:label="@string/spica_app_label"
             android:launchMode="singleTask"
-            android:screenOrientation="portrait"
+            android:screenOrientation="@integer/main_screen_orientation"
             android:theme="@style/Theme.SPICaMusic.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -133,7 +133,7 @@
             android:label="@string/spica_app_label"
             android:launchMode="singleTop"
             android:noHistory="true"
-            android:screenOrientation="portrait"
+            android:screenOrientation="@integer/main_screen_orientation"
             android:theme="@style/Theme.SPICaMusic">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -157,7 +157,7 @@
             </intent-filter>
         </activity>
         <activity
-            android:screenOrientation="portrait"
+            android:screenOrientation="@integer/main_screen_orientation"
             android:name="me.spica27.spicamusic.crash.CrashActivity" />
 
         <service

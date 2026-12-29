@@ -16,6 +16,11 @@ import me.spica27.navkit.scene.SceneStage
  * CompositionLocal：提供最近的 [NavigationPath] 实例。
  * 使用 staticCompositionLocalOf 避免每次路径更新时触发重组（路径本身是稳定引用）。
  */
+/** Window origin of the containing workspace, used by anchored menus in embedded stacks. */
+internal val LocalNavigationWindowOrigin = compositionLocalOf<() -> androidx.compose.ui.geometry.Offset> {
+    { androidx.compose.ui.geometry.Offset.Zero }
+}
+
 val LocalNavigationPath = compositionLocalOf<NavigationPath> {
     error("No NavigationPath provided. Wrap your content with NavigationStack { }.")
 }
@@ -181,6 +186,53 @@ class NavigationPath(
                     }
                 }
                 onComplete()
+            }
+        }
+    }
+
+    private var primaryNavigationGeneration = 0
+
+    /** Switch peer destinations without replaying each intermediate detail screen. */
+    fun navigatePrimary(destination: Scene? = null, onRoot: () -> Unit = {}) {
+        val generation = ++primaryNavigationGeneration
+        animationScope.launch {
+            navigationMutex.withLock {
+                if (generation != primaryNavigationGeneration) return@withLock
+                if (destination == null) {
+                    onRoot()
+                    val top = scenes.lastOrNull()?.takeUnless { it.isRoot }
+                    scenes.filter { !it.isRoot && it !== top }.reversed().forEach { old ->
+                        old.stage.value = SceneStage.Disappeared
+                        scenes.remove(old)
+                        old.onPop()
+                    }
+                    if (top != null) {
+                        top.withStageLock {
+                            top.stage.value = SceneStage.Disappearing
+                            top.waitDisappear()
+                            top.onDisappear()
+                            top.stage.value = SceneStage.Disappeared
+                            scenes.remove(top)
+                            top.onPop()
+                        }
+                    }
+                } else {
+                    val previous = scenes.filterNot { it.isRoot }
+                    destination.withStageLock {
+                        destination.id = nextId++
+                        destination.stage.value = SceneStage.Appearing
+                        destination.onPush()
+                        scenes.add(destination)
+                        destination.waitAppear()
+                        destination.stage.value = SceneStage.Appeared
+                        destination.onAppear()
+                    }
+                    previous.reversed().forEach { old ->
+                        old.stage.value = SceneStage.Disappeared
+                        scenes.remove(old)
+                        old.onPop()
+                    }
+                }
             }
         }
     }

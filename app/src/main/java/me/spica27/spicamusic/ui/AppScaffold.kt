@@ -95,9 +95,33 @@ private fun AppThemeContent(
     playerViewModel: PlayerViewModel,
 ) {
     val themedView = LocalView.current
-    LaunchedEffect(darkTheme) {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(themedView, lifecycle, darkTheme) {
+        fun applySystemBarAppearance() {
+            val window = (themedView.context as Activity).window
+            me.spica27.spicamusic.ui.theme.applyTransparentSystemBars(window, darkTheme)
+        }
+        // Some OEM windows restore edge-to-edge defaults when an IME/dialog loses focus.
+        // Reapply after focus/resume, after the platform has committed those defaults.
+        val focusListener = android.view.ViewTreeObserver.OnWindowFocusChangeListener { focused ->
+            if (focused) themedView.post { applySystemBarAppearance() }
+        }
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) themedView.post { applySystemBarAppearance() }
+        }
+        themedView.viewTreeObserver.addOnWindowFocusChangeListener(focusListener)
+        val guard = me.spica27.spicamusic.ui.theme.installSystemBarGuard(themedView, (themedView.context as Activity).window, darkTheme)
+        lifecycle.addObserver(observer)
+        themedView.post { applySystemBarAppearance() }
+        onDispose {
+            themedView.viewTreeObserver.removeOnWindowFocusChangeListener(focusListener)
+            themedView.viewTreeObserver.removeOnPreDrawListener(guard)
+            lifecycle.removeObserver(observer)
+        }
+    }
+    androidx.compose.runtime.SideEffect {
         val window = (themedView.context as Activity).window
-        WindowCompat.getInsetsController(window, themedView).isAppearanceLightStatusBars = !darkTheme
+        me.spica27.spicamusic.ui.theme.applyTransparentSystemBars(window, darkTheme)
     }
     SPICaMusicTheme(
         darkTheme = darkTheme,
@@ -110,10 +134,14 @@ private fun AppThemeContent(
         animateColors = false,
     ) {
         CompositionLocalProvider(LocalPlayerViewModel provides playerViewModel) {
-            NavigationStack(
-                initialScene = { HomeScene() },
-                content = {},
-            )
+            if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) {
+                me.spica27.spicamusic.ui.home.TabletHome()
+            } else {
+                NavigationStack(
+                    initialScene = { HomeScene() },
+                    content = {},
+                )
+            }
         }
     }
 }

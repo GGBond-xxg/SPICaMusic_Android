@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -331,6 +332,7 @@ fun PlayerPlaybackBottomSection(
     progressModifier: Modifier = Modifier,
     controlsModifier: Modifier = Modifier,
     showControls: Boolean = true,
+    adaptiveControls: Boolean = false,
 ) {
     Column(modifier = modifier) {
         PlayerProgressSection(
@@ -362,6 +364,7 @@ fun PlayerPlaybackBottomSection(
                 PlayerTransportControls(
                     modifier = controlsModifier.fillMaxWidth(),
                     isPlaying = isPlaying,
+                    adaptiveHeight = adaptiveControls,
                     playMode = playMode,
                     isLike = isLike,
                     onPlayPauseClick = onPlayPauseClick,
@@ -546,6 +549,7 @@ private enum class TransportButtonType {
 @Composable
 fun PlayerTransportControls(
     modifier: Modifier = Modifier,
+    adaptiveHeight: Boolean = false,
     isPlaying: Boolean,
     playMode: PlayMode,
     isLike: Boolean,
@@ -640,7 +644,7 @@ fun PlayerTransportControls(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(72.dp),
+                    .then(if (adaptiveHeight) Modifier.heightIn(min = 72.dp) else Modifier.height(72.dp)),
             horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -648,7 +652,7 @@ fun PlayerTransportControls(
                 modifier =
                     Modifier
                         .weight(previousWeight)
-                        .fillMaxSize()
+                        .then(if (adaptiveHeight) Modifier.fillMaxWidth().heightIn(min = 72.dp) else Modifier.fillMaxSize())
                         .clip(
                             CircleShape,
                         ).glassSurface(
@@ -675,7 +679,7 @@ fun PlayerTransportControls(
                 modifier =
                     Modifier
                         .weight(playPauseWeight)
-                        .fillMaxSize()
+                        .then(if (adaptiveHeight) Modifier.fillMaxWidth().heightIn(min = 72.dp) else Modifier.fillMaxSize())
                         .clip(RoundedCornerShape(playPauseCorner))
                         .glassSurface(
                             RoundedCornerShape(playPauseCorner),
@@ -712,7 +716,7 @@ fun PlayerTransportControls(
                 modifier =
                     Modifier
                         .weight(nextWeight)
-                        .fillMaxSize()
+                        .then(if (adaptiveHeight) Modifier.fillMaxWidth().heightIn(min = 72.dp) else Modifier.fillMaxSize())
                         .clip(
                             CircleShape,
                         ).glassSurface(
@@ -740,7 +744,7 @@ fun PlayerTransportControls(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .then(if (adaptiveHeight) Modifier.heightIn(min = 54.dp) else Modifier.height(54.dp))
                     .padding(horizontal = 24.dp)
                     .clip(
                         CircleShape,
@@ -757,7 +761,7 @@ fun PlayerTransportControls(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .fillMaxSize()
+                        .then(if (adaptiveHeight) Modifier.fillMaxWidth().heightIn(min = 48.dp) else Modifier.fillMaxSize())
                         .clip(CircleShape)
                         .glassSurface(
                             CircleShape,
@@ -804,7 +808,7 @@ fun PlayerTransportControls(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .fillMaxSize()
+                        .then(if (adaptiveHeight) Modifier.fillMaxWidth().heightIn(min = 48.dp) else Modifier.fillMaxSize())
                         .clip(CircleShape)
                         .glassSurface(
                             CircleShape,
@@ -846,7 +850,7 @@ fun PlayerTransportControls(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .fillMaxSize()
+                        .then(if (adaptiveHeight) Modifier.fillMaxWidth().heightIn(min = 48.dp) else Modifier.fillMaxSize())
                         .clip(CircleShape)
                         .glassSurface(
                             CircleShape,

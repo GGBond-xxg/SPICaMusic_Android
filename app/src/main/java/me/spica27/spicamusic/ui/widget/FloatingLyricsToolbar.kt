@@ -105,6 +105,7 @@ fun LyricsEditorSheet(
         }
 
     ModalBottomSheet(
+        tabletCloseButton = false,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,

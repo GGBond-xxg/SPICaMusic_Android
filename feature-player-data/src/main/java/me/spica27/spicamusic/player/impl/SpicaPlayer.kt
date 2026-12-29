@@ -436,6 +436,15 @@ class SpicaPlayer(
                         browser.playWhenReady = wasPlaying
                     }
 
+                    is PlayerAction.UpdateMediaMetadata -> {
+                        for (index in 0 until browser.mediaItemCount) {
+                            val item = browser.getMediaItemAt(index)
+                            val metadata = action.metadata[item.mediaId] ?: continue
+                            // Media3 supports metadata-only replacements without rebuilding the source.
+                            browser.replaceMediaItem(index, item.buildUpon().setMediaMetadata(metadata).build())
+                        }
+                    }
+
                     is PlayerAction.ReplaceCurrentMedia -> {
                         val currentIndex = browser.currentMediaItemIndex
                         if (currentIndex !in 0 until browser.mediaItemCount) return@launch

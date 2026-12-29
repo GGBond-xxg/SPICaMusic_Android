@@ -49,7 +49,7 @@ class VisualRegressionActivity :
         val dark = intent.getBooleanExtra("dark", true)
         val scale = intent.getFloatExtra("fontScale", 1f).coerceIn(1f, 2f)
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
+            CompositionLocalProvider(LocalDensity provides Density(if (intent.getBooleanExtra("tablet", false)) (android.content.res.Resources.getSystem().configuration.densityDpi / 160f) else LocalDensity.current.density, scale)) {
                 SPICaMusicTheme(
                     darkTheme = dark,
                     themeColor = Color(0xFF103D5A),
@@ -80,12 +80,18 @@ class VisualRegressionActivity :
                                         .AppUpdateDialog(it, onDismiss = { finish() })
                                 }
                             }
-                        } else if (scene == "player" || scene == "realLyrics") {
+                        } else if (scene == "player" || scene == "realLyrics" || scene == "tabletPlayer") {
                             val player: me.spica27.spicamusic.ui.player.PlayerViewModel =
                                 org.koin.compose.viewmodel
                                     .koinActivityViewModel()
                             CompositionLocalProvider(me.spica27.spicamusic.ui.player.LocalPlayerViewModel provides player) {
-                                if (scene == "player") {
+                                if (scene == "tabletPlayer") {
+                                    Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                        Box(Modifier.width(360.dp).fillMaxHeight()) {
+                                            me.spica27.spicamusic.ui.player.ExpandedPlayerScreen(onCollapse = {})
+                                        }
+                                    }
+                                } else if (scene == "player") {
                                     me.spica27.spicamusic.ui.player
                                         .ExpandedPlayerScreen(onCollapse = {})
                                 } else {

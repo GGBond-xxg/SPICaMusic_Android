@@ -11,6 +11,7 @@ import androidx.media3.common.MediaMetadata
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -154,6 +155,37 @@ class CloudMusicCatalogViewModel(
         initialNeteaseAccount?.id.takeIf { initialDailyRecommendations.isNotEmpty() }
 
     init {
+        // Repair previously saved Kugou queues as fresh catalog metadata arrives. This does not
+        // replace the playlist or stream URI, so a metadata refresh never seeks or starts playback.
+        viewModelScope.launch {
+            combine(_state, player.currentTimelineItems, player.isInitialized) { catalog, queue, ready ->
+                if (!ready) return@combine emptyMap<String, MediaMetadata>()
+                val fresh = (catalog.songs + catalog.playlistSongs.values.flatten())
+                    .filter { it.source == CloudSongSource.KUGOU && it.title.isNotBlank() }
+                    .distinctBy(CloudCatalogSong::stableId).associateBy(CloudCatalogSong::stableId)
+                buildMap {
+                    queue.forEach { item ->
+                        val song = fresh[item.mediaId] ?: return@forEach
+                        val old = item.mediaMetadata
+                        val title = song.title
+                        val artist = song.artist.ifBlank { old.artist?.toString().orEmpty() }
+                        val album = song.album.ifBlank { old.albumTitle?.toString().orEmpty() }
+                        val artwork = song.artworkUri ?: old.artworkUri
+                        if (old.title?.toString() != title || old.artist?.toString() != artist ||
+                            old.albumTitle?.toString() != album || old.artworkUri != artwork) {
+                            put(item.mediaId, old.buildUpon().setTitle(title).setDisplayTitle(title)
+                                .setArtist(artist).setAlbumTitle(album).setArtworkUri(artwork).build())
+                        }
+                    }
+                }
+            }.collect { updates ->
+                if (updates.isNotEmpty()) player.doAction(PlayerAction.UpdateMediaMetadata(updates))
+                val catalog = _state.value
+                recentStore.refreshMetadata((catalog.songs + catalog.playlistSongs.values.flatten())
+                    .filter { it.source == CloudSongSource.KUGOU && it.title.isNotBlank() }
+                    .distinctBy(CloudCatalogSong::stableId))
+            }
+        }
         refreshSources()
         publishLocalPlaylistEntries()
         publishRecentCloudSongs()

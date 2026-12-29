@@ -7,6 +7,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import me.spica27.spicamusic.R
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -36,19 +44,25 @@ fun GlassAlertDialog(
     tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
 ) {
     val glass = LocalGlassEnabled.current
+    val tablet = LocalConfiguration.current.screenWidthDp >= 600
+    val dialogModifier = if (tablet) modifier.widthIn(max = 560.dp).fillMaxWidth() else modifier
     AlertDialog(
         onDismissRequest,
-        { GlassDialogActions(content = confirmButton) },
+        {
+            if (tablet) TabletDialogSystemBars()
+            GlassDialogActions(content = confirmButton)
+        },
         modifier =
             if (glass) {
-                modifier
+                dialogModifier
                     .background(
                         containerColor,
                         shape,
                     ).glassSurface(shape, containerColor, tint = containerColor, opacity = 0.82f, frosted = true)
             } else {
-                modifier
+                dialogModifier
             },
+        properties = DialogProperties(usePlatformDefaultWidth = !tablet, decorFitsSystemWindows = !tablet),
         dismissButton = dismissButton?.let { { GlassDialogActions(content = it) } },
         icon = icon,
         title = title,
@@ -218,8 +232,13 @@ fun GlassModalBottomSheet(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     contentColor: Color = contentColorFor(containerColor),
     dragHandle: (@Composable () -> Unit)? = { BottomSheetDefaults.DragHandle() },
+    tabletCloseButton: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (LocalConfiguration.current.screenWidthDp >= 600) {
+        TabletSheetDialog(onDismissRequest, modifier, containerColor, contentColor, tabletCloseButton, content)
+        return
+    }
     val glass = LocalGlassEnabled.current
     ModalBottomSheet(
         onDismissRequest,
@@ -252,6 +271,45 @@ fun GlassModalBottomSheet(
             }
         } else {
             content()
+        }
+    }
+}
+
+/** Tablet sheets float in the window with a bounded reading width and an explicit close action. */
+@Composable
+private fun TabletSheetDialog(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier,
+    containerColor: Color,
+    contentColor: Color,
+    showCloseButton: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val configuration = LocalConfiguration.current
+    val maxHeight = (configuration.screenHeightDp.dp - 96.dp).coerceAtLeast(240.dp)
+    val maxWidth = if (configuration.screenWidthDp >= 1000) 680.dp else 560.dp
+    val glass = LocalGlassEnabled.current
+    Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        TabletDialogSystemBars()
+        GlassWindowBackdrop {
+            val shape = RoundedCornerShape(28.dp)
+            Surface(
+                modifier = modifier.widthIn(max = maxWidth).fillMaxWidth().heightIn(max = maxHeight)
+                    .then(if (glass) Modifier.glassSurface(shape, containerColor, tint = containerColor, opacity = 0.82f, frosted = true) else Modifier),
+                shape = shape,
+                color = containerColor,
+                contentColor = contentColor,
+                tonalElevation = 6.dp,
+            ) {
+                Column {
+                    if (showCloseButton) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
+                        IconButton(onClick = onDismissRequest) {
+                            Icon(Icons.Default.Close, stringResource(R.string.close))
+                        }
+                    }
+                    content()
+                }
+            }
         }
     }
 }

@@ -75,6 +75,19 @@ class PlaybackRestoreTest {
                 first!!.doAction(PlayerAction.Play)
             }
             await { first!!.isPlaying.value && first!!.currentPosition > 12_500L }
+            var beforeMetadata = 0L
+            instrumentation.runOnMainSync {
+                beforeMetadata = first!!.currentPosition
+                val metadata = item.mediaMetadata.buildUpon().setTitle("Repaired title").setArtist("Repaired artist").build()
+                first!!.doAction(PlayerAction.UpdateMediaMetadata(mapOf(item.mediaId to metadata)))
+            }
+            await { first!!.currentMediaItem.value?.mediaMetadata?.title == "Repaired title" }
+            instrumentation.runOnMainSync {
+                assertTrue(first!!.isPlaying.value)
+                assertTrue(first!!.currentPosition >= beforeMetadata)
+                assertEquals(item.localConfiguration, first!!.currentMediaItem.value?.localConfiguration)
+                assertEquals(listOf(item.mediaId), first!!.currentTimelineItems.value.map { it.mediaId })
+            }
             // Stale disk position must never rewind or pause a still-running service.
             storage.savePlaybackPosition(item.mediaId, 0, 0L)
             var livePosition = 0L

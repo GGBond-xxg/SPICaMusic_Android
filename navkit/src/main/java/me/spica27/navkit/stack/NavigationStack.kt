@@ -14,6 +14,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
@@ -42,6 +45,7 @@ import kotlinx.coroutines.withContext
 import me.spica27.navkit.geometry.GeometryOccluders
 import me.spica27.navkit.geometry.GeometryTransition
 import me.spica27.navkit.geometry.GeometryTransition.GeometryPhase
+import me.spica27.navkit.path.LocalNavigationWindowOrigin
 import me.spica27.navkit.path.LocalNavigationPath
 import me.spica27.navkit.path.LocalScene
 import me.spica27.navkit.path.NavigationPath
@@ -83,7 +87,8 @@ import kotlin.math.roundToInt
 fun NavigationStack(
     modifier: Modifier = Modifier,
     initialScene: (() -> Scene)? = null,
-    content: @Composable (NavigationPath) -> Unit = {}
+    navigationPath: NavigationPath? = null,
+    content: @Composable (NavigationPath) -> Unit = {},
 ) {
     val animationScope = rememberCoroutineScope()
     val saveableStateHolder = rememberSaveableStateHolder()
@@ -92,12 +97,13 @@ fun NavigationStack(
     // EntryViewModel 作用域：跟随调用处的 ViewModelStoreOwner（通常是 Activity）
     val entryViewModel = viewModel<EntryViewModel>()
 
-    val path = remember {
-        NavigationPath(
+    val path = remember(navigationPath) {
+        navigationPath ?: NavigationPath(
             animationScope = animationScope,
             initialScenes = if (initialScene != null) listOf(initialScene()) else emptyList()
         )
     }
+    val windowOrigin = remember { mutableStateOf(Offset.Zero) }
 
     // If the app is backgrounded halfway through a predictive gesture, Android may stop
     // delivering animation frames before the cancellation rebound completes. Normalize the
@@ -176,10 +182,11 @@ fun NavigationStack(
         }
     }
 
-    CompositionLocalProvider(LocalNavigationPath provides path) {
+    CompositionLocalProvider(LocalNavigationPath provides path, LocalNavigationWindowOrigin provides { windowOrigin.value }) {
         Box(
             modifier = modifier
                 .fillMaxSize()
+                .onGloballyPositioned { windowOrigin.value = it.positionInWindow() }
                 .background(MaterialTheme.colorScheme.surface)
         ) {
             // 渲染所有未 Disappeared 的场景（包括正在退场的，以保证退场动画可见）
@@ -209,7 +216,7 @@ fun NavigationStack(
             visibleScenes.forEach { scene ->
                 scene.geometryTransitions.forEach { t ->
                     key("overlay_${scene.id}_${t.key}") {
-                        GeometryOverlay(transition = t) { scene.FloatingContent(t.key) }
+                        GeometryOverlay(transition = t, windowOrigin = { windowOrigin.value }) { scene.FloatingContent(t.key) }
                     }
                 }
             }
@@ -368,6 +375,7 @@ private fun SceneContainer(
 @Composable
 private fun GeometryOverlay(
     transition: GeometryTransition,
+    windowOrigin: () -> Offset,
     content: @Composable () -> Unit,
 ) {
     Box(
@@ -375,7 +383,8 @@ private fun GeometryOverlay(
             // 位置：布局（放置）阶段读取插值矩形
             .absoluteOffset {
                 val bounds = transition.getBounds()
-                IntOffset(bounds.left.roundToInt(), bounds.top.roundToInt())
+                val origin = windowOrigin()
+                IntOffset((bounds.left - origin.x).roundToInt(), (bounds.top - origin.y).roundToInt())
             }
             // 尺寸：测量阶段读取插值矩形
             .layout { measurable, _ ->

@@ -438,9 +438,12 @@ fun MusicPage() {
     var selectedTab by rememberSaveable { mutableStateOf(MusicBrowserTab.Songs) }
     var selectedSource by rememberSaveable { mutableStateOf(SongLibrarySource.All) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var songSortMode by rememberSaveable { mutableStateOf(SongSortMode.TitleAsc) }
-    var albumSortMode by rememberSaveable { mutableStateOf(AlbumSortMode.TitleAsc) }
-    var artistSortMode by rememberSaveable { mutableStateOf(ArtistSortMode.NameAsc) }
+    val songSortId by homeViewModel.musicSongSortId.collectAsStateWithLifecycle()
+    val albumSortId by homeViewModel.musicAlbumSortId.collectAsStateWithLifecycle()
+    val artistSortId by homeViewModel.musicArtistSortId.collectAsStateWithLifecycle()
+    val songSortMode = SongSortMode.entries.firstOrNull { it.option.id == songSortId } ?: SongSortMode.TitleAsc
+    val albumSortMode = AlbumSortMode.entries.firstOrNull { it.option.id == albumSortId } ?: AlbumSortMode.TitleAsc
+    val artistSortMode = ArtistSortMode.entries.firstOrNull { it.option.id == artistSortId } ?: ArtistSortMode.NameAsc
 
     val availableSources =
         remember(cloudCatalog.availableSources) {
@@ -584,7 +587,7 @@ fun MusicPage() {
                         onSelect = { id ->
                             SongSortMode.entries
                                 .firstOrNull { it.option.id == id }
-                                ?.let { songSortMode = it }
+                                ?.let { homeViewModel.setMusicSongSortId(it.option.id) }
                         },
                     )
 
@@ -597,7 +600,7 @@ fun MusicPage() {
                         onSelect = { id ->
                             SongSortMode.entries
                                 .firstOrNull { it.option.id == id }
-                                ?.let { songSortMode = it }
+                                ?.let { homeViewModel.setMusicSongSortId(it.option.id) }
                         },
                     )
 
@@ -610,7 +613,7 @@ fun MusicPage() {
                         onSelect = { id ->
                             AlbumSortMode.entries
                                 .firstOrNull { it.option.id == id }
-                                ?.let { albumSortMode = it }
+                                ?.let { homeViewModel.setMusicAlbumSortId(it.option.id) }
                         },
                     )
 
@@ -623,7 +626,7 @@ fun MusicPage() {
                         onSelect = { id ->
                             ArtistSortMode.entries
                                 .firstOrNull { it.option.id == id }
-                                ?.let { artistSortMode = it }
+                                ?.let { homeViewModel.setMusicArtistSortId(it.option.id) }
                         },
                     )
             }
@@ -667,7 +670,7 @@ fun MusicPage() {
             contentPadding =
                 PaddingValues(
                     top = statusBarTop + 56.dp,
-                    bottom = 200.dp,
+                    bottom = me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(),
                 ),
             verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
             overscrollEffect = rememberIOSOverScrollEffect(Orientation.Vertical),

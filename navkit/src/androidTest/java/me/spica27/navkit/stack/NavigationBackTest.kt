@@ -66,6 +66,46 @@ class NavigationBackTest {
         assertRootBackUnhandled()
     }
 
+    @Test
+    fun primaryDestinationsReplacePeersAndReturnToRootOnce() {
+        setUpStack()
+        val search = TestScene("Search")
+        val settings = TestScene("Settings")
+        compose.runOnIdle { path.navigatePrimary(search) }
+        compose.waitForIdle()
+        compose.runOnIdle { path.navigatePrimary(settings) }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(2, path.scenes.size)
+            assertEquals(settings, path.scenes.last())
+            assertEquals(SceneStage.Disappeared, search.stage.value)
+        }
+        var rootSelections = 0
+        compose.runOnIdle { path.navigatePrimary { rootSelections++ } }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(1, path.scenes.size)
+            assertEquals(1, rootSelections)
+        }
+        assertRootBackUnhandled()
+    }
+
+    @Test
+    fun queuedPrimaryClicksOnlyApplyLatestDestination() {
+        setUpStack()
+        var rootSelections = 0
+        compose.runOnIdle {
+            path.navigatePrimary(TestScene("Search"))
+            path.navigatePrimary(TestScene("Settings"))
+            path.navigatePrimary { rootSelections++ }
+        }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(1, path.scenes.size)
+            assertEquals(1, rootSelections)
+        }
+    }
+
     private fun setUpStack() {
         compose.setContent {
             MaterialTheme {

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import me.spica27.navkit.motion.EaseOutEmphasized
+import me.spica27.navkit.path.LocalNavigationWindowOrigin
 import me.spica27.navkit.path.LocalNavigationPath
 import me.spica27.navkit.path.LocalScene
 import me.spica27.navkit.scene.DialogScene
@@ -169,6 +170,11 @@ abstract class PopupMenuScene(
         val path = LocalNavigationPath.current
         val scene = LocalScene.current
         val density = LocalDensity.current
+        val windowOrigin = LocalNavigationWindowOrigin.current
+        fun localAnchor(): Rect {
+            val anchor = anchorState.anchorRect.value
+            return if (anchor == Rect.Zero) anchor else anchor.translate(-windowOrigin())
+        }
 
         val menuColor = menuContainerColor()
         val anchorColor = anchorContainerColor()
@@ -179,7 +185,7 @@ abstract class PopupMenuScene(
         val systemBarInsets = WindowInsets.systemBars
 
         // 锚点矩形在 onPush 时已冻结，组合期读取即为稳定值
-        val anchorRect = anchorState.anchorRect.value
+        val anchorRect = localAnchor()
         val ghostWidth = with(density) { anchorRect.width.toDp() }
         val ghostHeight = with(density) { anchorRect.height.toDp() }
 
@@ -210,14 +216,14 @@ abstract class PopupMenuScene(
                     .absoluteOffset {
                         val bounds = geometry.currentBounds(
                             enterProgress.value,
-                            anchorState.anchorRect.value
+                            localAnchor()
                         )
                         IntOffset(bounds.left.roundToInt(), bounds.top.roundToInt())
                     }
                     // 圆角/裁剪/投影：Draw 阶段读取进度
                     .graphicsLayer {
                         val p = enterProgress.value
-                        val bounds = geometry.currentBounds(p, anchorState.anchorRect.value)
+                        val bounds = geometry.currentBounds(p, localAnchor())
                         val radius = lerp(
                             anchorCornerRadiusPx(this, bounds.size),
                             menuRadiusPx,
@@ -246,7 +252,7 @@ abstract class PopupMenuScene(
                             Constraints(maxWidth = maxMenuW, maxHeight = maxMenuH)
                         )
 
-                        val anchor = anchorState.anchorRect.value
+                        val anchor = localAnchor()
                         val menuW = inner.width.toFloat()
                         val menuH = inner.height.toFloat()
                         // 展开方向：与锚点同角对齐，放不下再翻转，最终 clamp 进安全区
@@ -287,7 +293,7 @@ abstract class PopupMenuScene(
             Box(
                 Modifier
                     .absoluteOffset {
-                        val anchor = anchorState.anchorRect.value
+                        val anchor = localAnchor()
                         IntOffset(anchor.left.roundToInt(), anchor.top.roundToInt())
                     }
                     .requiredSize(ghostWidth, ghostHeight)

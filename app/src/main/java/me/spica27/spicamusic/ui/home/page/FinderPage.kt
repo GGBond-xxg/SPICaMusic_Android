@@ -101,6 +101,7 @@ import me.spica27.navkit.path.LocalNavigationPath
 import me.spica27.spicamusic.App
 import me.spica27.spicamusic.R
 import me.spica27.spicamusic.cloud.CatalogQueueItem
+import me.spica27.spicamusic.ui.widget.rememberPlaylistFirstCover
 import me.spica27.spicamusic.cloud.CloudCatalogPlaylist
 import me.spica27.spicamusic.cloud.CloudCatalogSong
 import me.spica27.spicamusic.cloud.CloudMusicCatalogViewModel
@@ -228,6 +229,15 @@ fun FinderPage() {
     val playlistsWithCover by homeViewModel.playlistsWithCover.collectAsStateWithLifecycle()
     val snackbarMessage by homeViewModel.snackbarMessage.collectAsStateWithLifecycle()
     val cloudCatalog by cloudCatalogViewModel.state.collectAsStateWithLifecycle()
+    val currentMedia by playerViewModel.currentMediaItem.collectAsStateWithLifecycle()
+    val knownPlaylistArtwork = remember(cloudCatalog.songs, cloudCatalog.recentCloudSongs, currentMedia) {
+        buildMap {
+            (cloudCatalog.songs + cloudCatalog.recentCloudSongs).forEach { song ->
+                song.artworkUri?.let { put(song.stableId, it) }
+            }
+            currentMedia?.let { media -> media.mediaMetadata.artworkUri?.let { put(media.mediaId, it) } }
+        }
+    }
     val dailyPlaylistName = stringResource(R.string.finder_daily_playlist_name)
     val cloudPlaylists = cloudCatalog.remotePlaylists
     val userCloudPlaylists = cloudCatalog.userPlaylists
@@ -392,7 +402,7 @@ fun FinderPage() {
             contentPadding =
                 PaddingValues(
                     top = statusBarTop + 56.dp,
-                    bottom = 200.dp,
+                    bottom = me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(),
                 ),
             verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
         ) {
@@ -590,6 +600,9 @@ fun FinderPage() {
                     item(key = "cloud_playlists_rail", contentType = "rail") {
                         CloudPlaylistRail(
                             playlists = overviewCloudPlaylists,
+                            playlistSongs = cloudCatalog.playlistSongs,
+                            knownArtwork = knownPlaylistArtwork,
+                            onLoadFirstCover = { cloudCatalogViewModel.loadPlaylist(it) },
                             onPlaylistClick = { item ->
                                 path.push(NeteasePlaylistScene(item))
                             },
@@ -622,6 +635,9 @@ fun FinderPage() {
                     item(key = "netease_radar", contentType = "rail") {
                         CloudPlaylistRail(
                             playlists = radarPlaylists,
+                            playlistSongs = cloudCatalog.playlistSongs,
+                            knownArtwork = knownPlaylistArtwork,
+                            onLoadFirstCover = { cloudCatalogViewModel.loadPlaylist(it) },
                             onPlaylistClick = { item ->
                                 path.push(NeteasePlaylistScene(item))
                             },
@@ -653,6 +669,9 @@ fun FinderPage() {
                     item(key = "netease_more", contentType = "rail") {
                         CloudPlaylistRail(
                             playlists = moreNeteasePlaylists,
+                            playlistSongs = cloudCatalog.playlistSongs,
+                            knownArtwork = knownPlaylistArtwork,
+                            onLoadFirstCover = { cloudCatalogViewModel.loadPlaylist(it) },
                             onPlaylistClick = { item ->
                                 path.push(NeteasePlaylistScene(item))
                             },
@@ -1530,6 +1549,7 @@ private fun PersistentFinderArtwork(
     fallbackUri: Uri? = null,
     placeHolder: @Composable () -> Unit = {},
     onPainterReady: (Painter) -> Unit = {},
+    onPainterFailed: () -> Unit = {},
 ) {
     val retainedPainter = remember(cacheKey) { ArtworkRenderCache.read(cacheKey) }
     LaunchedEffect(retainedPainter) {
@@ -1541,6 +1561,7 @@ private fun PersistentFinderArtwork(
         retainedPainter = retainedPainter,
         modifier = modifier,
         placeHolder = placeHolder,
+        onPainterFailed = onPainterFailed,
         onPainterReady = { painter ->
             onPainterReady(painter)
             ArtworkRenderCache.writeSnapshot(
@@ -1555,6 +1576,9 @@ private fun PersistentFinderArtwork(
 @Composable
 private fun CloudPlaylistRail(
     playlists: List<CloudCatalogPlaylist>,
+    playlistSongs: Map<String, List<CloudCatalogSong>>,
+    knownArtwork: Map<String, Uri>,
+    onLoadFirstCover: (CloudCatalogPlaylist) -> Unit,
     onPlaylistClick: (CloudCatalogPlaylist) -> Unit,
     modifier: Modifier = Modifier,
     placeholderIcon: ImageVector = Icons.Default.LibraryMusic,
@@ -1570,17 +1594,31 @@ private fun CloudPlaylistRail(
             key = CloudCatalogPlaylist::stableId,
             contentType = { "cloud_playlist" },
         ) { item ->
+            val firstSong = playlistSongs[item.stableId]?.firstOrNull()
+            val firstCover = rememberPlaylistFirstCover(
+                key = "catalog:${item.stableId}",
+                uri = firstSong?.artworkUri ?: firstSong?.let { knownArtwork[it.stableId] },
+                empty = item.playlist.songCount == 0 && playlistSongs[item.stableId].orEmpty().isEmpty(),
+            )
+            val playlistCover = item.playlist.coverUrl?.takeIf(String::isNotBlank)?.let(Uri::parse)
+            LaunchedEffect(item.stableId, playlistCover, firstCover) {
+                if (playlistCover == null && firstCover == null && item.playlist.songCount > 0) onLoadFirstCover(item)
+            }
+
             Column(
                 modifier =
                     Modifier
                         .width(148.dp)
-                        .clip(Shapes.ExtraLargeCornerBasedShape)
                         .clickHighlight(onClick = { onPlaylistClick(item) }),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Small),
             ) {
                 PersistentFinderArtwork(
                     cacheKey = "finder_cloud_playlist:${item.stableId}",
-                    uri = item.playlist.coverUrl?.let(Uri::parse),
+                    uri = playlistCover ?: firstCover,
+                    fallbackUri = firstCover?.takeUnless { it == playlistCover },
+                    onPainterFailed = {
+                        if (firstCover == null && item.playlist.songCount > 0) onLoadFirstCover(item)
+                    },
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -1667,7 +1705,6 @@ private fun NeteaseSceneMusicRail(
                 modifier =
                     Modifier
                         .width(148.dp)
-                        .clip(Shapes.ExtraLargeCornerBasedShape)
                         .clickHighlight(onClick = { onSceneClick(scene) }),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Small),
             ) {
@@ -1739,7 +1776,6 @@ private fun CloudUserPlaylistRail(
                 modifier =
                     Modifier
                         .width(148.dp)
-                        .clip(Shapes.ExtraLargeCornerBasedShape)
                         .clickHighlight(onClick = { onPlaylistClick(item) }),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Small),
             ) {
@@ -1831,7 +1867,6 @@ private fun FinderPlaylistCard(
         modifier =
             modifier
                 .width(148.dp)
-                .clip(Shapes.ExtraLargeCornerBasedShape)
                 .clickHighlight(onClick = { onClick(displayedAlbumIds) }),
         verticalArrangement = Arrangement.spacedBy(Spacing.Small),
     ) {

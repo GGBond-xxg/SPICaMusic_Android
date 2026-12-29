@@ -327,10 +327,10 @@ fun LyricsPanel(
                     lyric = ImmutableList.copyOf(uiState.lyrics!!),
                     currentTime = currentTime + uiState.lyricsOffsetMs,
                     displayMode = displayMode,
-                    textAlignment = textAlignment,
+                    textAlignment = if (displayMode == LyricsDisplayMode.PlayerPreview) LyricsTextAlignment.Center else textAlignment,
                     textScale = textScale,
                     activeLineScale = activeLineScale,
-                    activeLinePosition = activeLinePosition,
+                    activeLinePosition = if (displayMode == LyricsDisplayMode.PlayerPreview) 0.12f else activeLinePosition,
                     lineSpacing = lineSpacing,
                     fontFamily = lyricsFontFamily,
                     onSeekToTime = { posMs ->

@@ -3,13 +3,12 @@ package me.spica27.spicamusic.ui.playlistdetail
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import me.spica27.navkit.geometry.GeometryTransition
 import me.spica27.navkit.scene.StackScene
 import me.spica27.spicamusic.common.entity.Playlist
-import me.spica27.spicamusic.ui.widget.PlaylistCoverView
+import me.spica27.spicamusic.ui.widget.AudioCover
 
 class PlaylistDetailScene(
     private val playlist: Playlist,
@@ -26,7 +25,9 @@ class PlaylistDetailScene(
 
     @Composable
     override fun FloatingContent() {
-        PlaylistCoverView(albumIds = coverAlbumIds, modifier = Modifier.fillMaxSize(), iconSize = 52.dp)
+        coverAlbumIds.firstOrNull()?.let { albumId ->
+            AudioCover(uri = android.net.Uri.parse("content://media/external/audio/albumart/$albumId"), modifier = Modifier.fillMaxSize())
+        }
     }
 
     @Composable

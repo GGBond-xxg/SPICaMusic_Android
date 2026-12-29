@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tablet_player_empty">随时聆听</string>
+    <string name="tablet_player_hint">从曲库中选择歌曲，在这里控制播放、查看歌词，同时继续浏览音乐。</string>
+    <string name="tablet_fullscreen_player">全屏播放器</string>
+    <string name="tablet_exit_fullscreen">退出全屏</string>
+    <string name="tablet_lyrics">歌词</string>
+    <string name="tablet_choose_music">从左侧曲库选择音乐</string>
+</resources>

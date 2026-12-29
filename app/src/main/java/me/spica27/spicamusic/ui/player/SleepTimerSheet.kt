@@ -87,6 +87,7 @@ fun SleepTimerSheet(
     finishCurrentSong: Boolean = false,
     onFinishCurrentSongChange: (Boolean) -> Unit = {},
 ) {
+    val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var customExpanded by remember { mutableStateOf(false) }
@@ -143,7 +144,7 @@ fun SleepTimerSheet(
                         .padding(bottom = Spacing.Large),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(
+                if (!tablet) Box(
                     modifier =
                         Modifier
                             .padding(top = Spacing.Small, bottom = Spacing.ExtraSmall)

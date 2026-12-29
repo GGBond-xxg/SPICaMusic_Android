@@ -97,6 +97,10 @@ class MainActivity :
                 ),
         )
 
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+        }
+
         // Match BondMail's launch ordering: keep the icon-free system starting surface until the
         // small settings mirror is authoritative, then construct the Compose tree exactly once.
         // In particular this prevents Finder from first composing the default hero and replacing
@@ -155,13 +159,31 @@ class MainActivity :
      * Use the short edge in both orientations. Scaling a landscape window's long edge to
      * 375dp magnifies every control and can leave no space above the keyboard.
      */
-    override fun getSizeInDp(): Float = 375f
+    override fun getSizeInDp(): Float {
+        // Keep the established phone design. A tablet must retain its real dp workspace;
+        // scaling its short edge to 375dp magnifies every control and hides adaptive layouts.
+        if (resources.configuration.smallestScreenWidthDp < 600) return 375f
+        val nativeDensity = (android.content.res.Resources.getSystem().configuration.densityDpi / 160f)
+        val bounds = if (android.os.Build.VERSION.SDK_INT >= 30) windowManager.currentWindowMetrics.bounds else null
+        val shortEdge = bounds?.let { minOf(it.width(), it.height()) }
+            ?: minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
+        return shortEdge / nativeDensity
+    }
 
     private fun installContent() {
         if (contentInstalled || isFinishing || isDestroyed) return
         contentInstalled = true
         setContent {
-            AppScaffold()
+            val composeDensity = androidx.compose.ui.platform.LocalDensity.current
+            val nativeResources = android.content.res.Resources.getSystem()
+            val density = if (nativeResources.configuration.smallestScreenWidthDp >= 600) {
+                androidx.compose.ui.unit.Density(nativeResources.configuration.densityDpi / 160f, composeDensity.fontScale)
+            } else {
+                composeDensity
+            }
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density) {
+                AppScaffold()
+            }
             SideEffect {
                 firstComposeFrameReady = true
             }

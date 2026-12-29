@@ -106,6 +106,11 @@ sealed class PlayerAction {
         val startIndex: Int = 0,
     ) : PlayerAction()
 
+    /** Update display fields without changing sources, queue order or playback position. */
+    data class UpdateMediaMetadata(
+        val metadata: Map<String, androidx.media3.common.MediaMetadata>,
+    ) : PlayerAction()
+
     /**
      * 从头开始播放
      */

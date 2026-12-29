@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phones retain portrait; tablets follow the user's rotation preference. -->
+    <integer name="main_screen_orientation">13</integer>
+</resources>

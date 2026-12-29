@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -382,13 +383,13 @@ class SettingsScene : StackScene() {
             ) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 900.dp).fillMaxSize(),
                     contentPadding =
                         PaddingValues(
                             start = LayoutTokens.MusicHeaderHorizontalPadding,
                             end = LayoutTokens.MusicHeaderHorizontalPadding,
                             top = statusBarTop + 56.dp,
-                            bottom = 96.dp,
+                            bottom = me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(96.dp),
                         ),
                     verticalArrangement = Arrangement.spacedBy(Spacing.Large),
                     overscrollEffect = rememberIOSOverScrollEffect(orientation = Orientation.Vertical),

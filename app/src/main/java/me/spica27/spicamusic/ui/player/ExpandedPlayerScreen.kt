@@ -11,6 +11,9 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import me.spica27.spicamusic.ui.theme.GlassTextButton as TextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -979,14 +982,14 @@ private fun MorphingPlayerTopAction(
 // ---------- 音频信息组件 ----------
 
 @Immutable
-private data class AudioQualityInfo(
+internal data class AudioQualityInfo(
     val sampleRate: Int,
     val bitRate: Int,
     val isLossless: Boolean,
     val cloudProvider: String?,
 )
 
-private fun MediaItem?.toAudioQualityInfo(): AudioQualityInfo {
+internal fun MediaItem?.toAudioQualityInfo(): AudioQualityInfo {
     val extras = this?.mediaMetadata?.extras
     val sampleRate = extras?.getInt("sampleRate") ?: 0
     val bitRate = extras?.getInt("bitRate") ?: 0
@@ -1398,7 +1401,7 @@ private fun PlayerPage(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlayerAudioQualitySheet(
+internal fun PlayerAudioQualitySheet(
     audioQualityInfo: AudioQualityInfo,
     playerViewModel: PlayerViewModel,
     onPlaybackSourceClick: (() -> Unit)?,
@@ -1757,21 +1760,24 @@ private fun PremiumBadge(label: String) {
 }
 
 @Composable
-private fun PlaybackSourceDialog(
+internal fun PlaybackSourceDialog(
     state: PlaybackSourcePickerState,
     onSelect: (PlaybackSourceOption) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     val currentLabel = stringResource(R.string.player_playback_source_current)
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = !tablet, decorFitsSystemWindows = !tablet)) {
+        if (tablet) me.spica27.spicamusic.ui.theme.TabletDialogSystemBars()
         Surface(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 380.dp),
+            modifier = Modifier.widthIn(max = if (tablet) 560.dp else 380.dp).fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 8.dp,
         ) {
             Column(
-                modifier = Modifier.padding(Spacing.Large),
+                modifier = Modifier.then(if (tablet) Modifier.heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp - 160.dp).coerceAtLeast(240.dp))
+                    .verticalScroll(rememberScrollState()) else Modifier).padding(Spacing.Large),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Small),
             ) {
                 Text(
@@ -1835,6 +1841,11 @@ private fun PlaybackSourceDialog(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+                if (tablet) {
+                    TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+                        Text(stringResource(R.string.close))
                     }
                 }
             }
@@ -2281,7 +2292,7 @@ private fun smoothStepProgress(progress: Float): Float {
 /**
  * 加载音频波形数据
  */
-private fun createImmediateWaveform(
+internal fun createImmediateWaveform(
     mediaId: String,
     sampleCount: Int = 160,
 ): List<Int> {
@@ -2294,7 +2305,7 @@ private fun createImmediateWaveform(
     }
 }
 
-private suspend fun loadAmplitudeData(
+internal suspend fun loadAmplitudeData(
     mediaItem: MediaItem?,
     amplituda: Amplituda,
     songUseCases: SongUseCases,
