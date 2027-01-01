@@ -947,8 +947,8 @@
   <string name="status_lyrics_preview">布局预览</string>
   <string name="status_lyrics_preview_hint">此处为示意预览，松开滑块后应用设置；实际位置会适应屏幕尺寸与方向。</string>
   <string name="status_lyrics_preview_text">让音乐陪你走过每一天</string>
-  <string name="status_lyrics_position_x">水平偏移（相对屏幕中心）</string>
-  <string name="status_lyrics_position_y">距状态栏下方的距离</string>
+  <string name="status_lyrics_drag_title">拖动调整位置</string>
+  <string name="status_lyrics_drag_hint">按住屏幕顶部显示的歌词，直接拖到想要的位置，松手自动保存。</string>
   <string name="status_lyrics_width">宽度</string>
   <string name="status_lyrics_text_size">字号</string>
   <string name="status_lyrics_opacity">文字不透明度</string>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +38,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.skydoves.landscapist.components.rememberImageComponent
 import com.skydoves.landscapist.image.LandscapistImage
 import me.spica27.spicamusic.common.entity.DynamicSpectrumBackground
+import me.spica27.spicamusic.common.entity.ProgressBarStyle
 import me.spica27.spicamusic.ui.player.LocalPlayerViewModel
 import me.spica27.spicamusic.ui.settings.SettingsViewModel
 import me.spica27.spicamusic.utils.blurhash.BlurHashTransformationPlugin
@@ -70,6 +72,7 @@ fun FluidMusicBackground(
     val settingsViewModel: SettingsViewModel = koinViewModel()
     val modeValue by settingsViewModel.dynamicSpectrumBackground.collectAsStateWithLifecycle()
     val backgroundMode = remember(modeValue) { DynamicSpectrumBackground.fromString(modeValue) }
+    val progressStyle by settingsViewModel.progressBarStyle.collectAsStateWithLifecycle()
     val surfaceColor = MaterialTheme.colorScheme.surface
     val effectiveDarkMode = isDarkMode ?: (surfaceColor.luminance() < 0.5f)
 
@@ -79,10 +82,13 @@ fun FluidMusicBackground(
         backgroundMode == DynamicSpectrumBackground.TopGlow ||
             backgroundMode == DynamicSpectrumBackground.LiquidAurora
     val effectActive = active || (canvasMode && foreground && visibilityProgressProvider() > 0f)
-    val enableFft =
-        effectActive &&
-            backgroundMode != DynamicSpectrumBackground.OFF &&
+    val backgroundNeedsFft =
+        backgroundMode != DynamicSpectrumBackground.OFF &&
             backgroundMode != DynamicSpectrumBackground.BlurCover
+    // The dynamic waveform progress bar reads the same FFT data as the backdrop. Keep sampling
+    // alive for it even when the selected backdrop (blur cover / OFF) is static.
+    val progressBarNeedsFft = progressStyle == ProgressBarStyle.DynamicWaveform.value
+    val enableFft = effectActive && (backgroundNeedsFft || progressBarNeedsFft)
     LaunchedEffect(enableFft) {
         playerViewModel.setFftSamplingEnabled(enableFft)
     }
@@ -261,7 +267,7 @@ private fun StableBlurredBackdrop(
                     painter = it,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize(),
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
@@ -319,7 +325,7 @@ internal fun resolvePlayerBackdropColor(
 }
 
 @Composable
-private fun StaticPlayerBackdrop(
+internal fun StaticPlayerBackdrop(
     modifier: Modifier,
     coverColor: Color,
     surfaceColor: Color,

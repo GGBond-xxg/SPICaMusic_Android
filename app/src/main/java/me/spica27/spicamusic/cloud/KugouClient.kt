@@ -415,8 +415,11 @@ private fun kugouArtwork(value: String): String? =
         .takeIf { it.toHttpUrlOrNull() != null }
 
 private fun JSONObject.kugouText(vararg keys: String): String =
-    keys.asSequence().map { key -> if (isNull(key)) "" else optString(key).trim() }
-        .firstOrNull { it.isNotBlank() && it != "null" }.orEmpty()
+    keys
+        .asSequence()
+        .map { key -> if (isNull(key)) "" else optString(key).trim() }
+        .firstOrNull { it.isNotBlank() && it != "null" }
+        .orEmpty()
 
 internal fun parseKugouSongs(rows: JSONArray): List<RemoteSong> =
     buildList {
@@ -424,20 +427,30 @@ internal fun parseKugouSongs(rows: JSONArray): List<RemoteSong> =
             val row = rows.optJSONObject(index) ?: continue
             val hash = row.kugouText("FileHash", "hash").lowercase()
             if (!hash.matches(Regex("[a-f0-9]{32}"))) continue
-            val filename = row.kugouText("FileName", "filename", "file_name", "name")
-                .replace(Regex("\\.(mp3|flac|wav|m4a|aac|ogg|opus|ape|wma)$", RegexOption.IGNORE_CASE), "")
+            val filename =
+                row
+                    .kugouText("FileName", "filename", "file_name", "name")
+                    .replace(Regex("\\.(mp3|flac|wav|m4a|aac|ogg|opus|ape|wma)$", RegexOption.IGNORE_CASE), "")
             val singers = row.optJSONArray("singerinfo") ?: row.optJSONArray("singers")
-            val singerNames = (0 until (singers?.length() ?: 0))
-                .mapNotNull { singers?.optJSONObject(it)?.kugouText("name", "SingerName", "singername")?.takeIf(String::isNotBlank) }
-                .distinct().joinToString("、")
-            val artist = row.kugouText("SingerName", "singername", "singer_name")
-                .ifBlank { singerNames }
-                .ifBlank { filename.substringBefore(" - ", "未知歌手") }
-            val title = row.kugouText("SongName", "songname", "song_name", "title")
-                .ifBlank { filename.substringAfter(" - ", filename) }
-                .ifBlank { "未知歌曲" }
-            val album = row.kugouText("AlbumName", "album_name", "albumname")
-                .ifBlank { row.optJSONObject("albuminfo")?.kugouText("name").orEmpty() }
+            val singerNames =
+                (0 until (singers?.length() ?: 0))
+                    .mapNotNull { singers?.optJSONObject(it)?.kugouText("name", "SingerName", "singername")?.takeIf(String::isNotBlank) }
+                    .distinct()
+                    .joinToString("、")
+            val artist =
+                row
+                    .kugouText("SingerName", "singername", "singer_name")
+                    .ifBlank { singerNames }
+                    .ifBlank { filename.substringBefore(" - ", "未知歌手") }
+            val title =
+                row
+                    .kugouText("SongName", "songname", "song_name", "title")
+                    .ifBlank { filename.substringAfter(" - ", filename) }
+                    .ifBlank { "未知歌曲" }
+            val album =
+                row
+                    .kugouText("AlbumName", "album_name", "albumname")
+                    .ifBlank { row.optJSONObject("albuminfo")?.kugouText("name").orEmpty() }
             val audioId =
                 row.optString(
                     "AlbumAudioID",

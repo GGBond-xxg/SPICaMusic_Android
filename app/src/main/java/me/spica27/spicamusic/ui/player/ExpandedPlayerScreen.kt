@@ -11,9 +11,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import me.spica27.spicamusic.ui.theme.GlassTextButton as TextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -40,8 +37,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.ShowChart
@@ -159,6 +158,7 @@ import me.spica27.spicamusic.ui.theme.GlassIconButton as IconButton
 import me.spica27.spicamusic.ui.theme.GlassModalBottomSheet as ModalBottomSheet
 import me.spica27.spicamusic.ui.theme.GlassScaffold as Scaffold
 import me.spica27.spicamusic.ui.theme.GlassSurface as Surface
+import me.spica27.spicamusic.ui.theme.GlassTextButton as TextButton
 import me.spica27.spicamusic.ui.theme.GlassTopAppBar as TopAppBar
 
 // ============================================
@@ -1767,8 +1767,16 @@ internal fun PlaybackSourceDialog(
 ) {
     val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     val currentLabel = stringResource(R.string.player_playback_source_current)
-    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = !tablet, decorFitsSystemWindows = !tablet)) {
-        if (tablet) me.spica27.spicamusic.ui.theme.TabletDialogSystemBars()
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties =
+            androidx.compose.ui.window
+                .DialogProperties(usePlatformDefaultWidth = !tablet, decorFitsSystemWindows = !tablet),
+    ) {
+        if (tablet) {
+            me.spica27.spicamusic.ui.theme
+                .TabletDialogSystemBars()
+        }
         Surface(
             modifier = Modifier.widthIn(max = if (tablet) 560.dp else 380.dp).fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
@@ -1776,8 +1784,22 @@ internal fun PlaybackSourceDialog(
             tonalElevation = 8.dp,
         ) {
             Column(
-                modifier = Modifier.then(if (tablet) Modifier.heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp - 160.dp).coerceAtLeast(240.dp))
-                    .verticalScroll(rememberScrollState()) else Modifier).padding(Spacing.Large),
+                modifier =
+                    Modifier
+                        .then(
+                            if (tablet) {
+                                Modifier
+                                    .heightIn(
+                                        max =
+                                            (
+                                                androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp -
+                                                    160.dp
+                                            ).coerceAtLeast(240.dp),
+                                    ).verticalScroll(rememberScrollState())
+                            } else {
+                                Modifier
+                            },
+                        ).padding(Spacing.Large),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Small),
             ) {
                 Text(

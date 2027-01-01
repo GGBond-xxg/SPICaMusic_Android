@@ -13,4 +13,6 @@ import androidx.compose.ui.unit.dp
 internal fun adaptivePageBottomPadding(phonePadding: Dp = 200.dp): Dp =
     if (LocalConfiguration.current.screenWidthDp >= 600) {
         24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    } else phonePadding
+    } else {
+        phonePadding
+    }

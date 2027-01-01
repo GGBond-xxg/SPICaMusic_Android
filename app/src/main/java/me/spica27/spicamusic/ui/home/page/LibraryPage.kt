@@ -209,7 +209,14 @@ fun LibraryPage() {
     ) {
         LazyVerticalGrid(
             state = gridState,
-            columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) GridCells.Adaptive(160.dp) else GridCells.Fixed(2),
+            columns =
+                if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >=
+                    600
+                ) {
+                    GridCells.Adaptive(160.dp)
+                } else {
+                    GridCells.Fixed(2)
+                },
             modifier =
                 Modifier
                     .fillMaxSize()
@@ -219,7 +226,9 @@ fun LibraryPage() {
                     start = LayoutTokens.MusicHeaderHorizontalPadding,
                     end = LayoutTokens.MusicHeaderHorizontalPadding,
                     top = statusBarTop + 56.dp,
-                    bottom = me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(),
+                    bottom =
+                        me.spica27.spicamusic.ui.theme
+                            .adaptivePageBottomPadding(),
                 ),
             horizontalArrangement = Arrangement.spacedBy(Spacing.Medium),
             verticalArrangement = Arrangement.spacedBy(Spacing.Medium),

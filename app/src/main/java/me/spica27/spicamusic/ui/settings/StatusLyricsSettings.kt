@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +62,13 @@ class StatusLyricsSettingsScene : StackScene() {
         var settingsUnavailable by remember { mutableStateOf(false) }
         val appearance by manager.appearance.collectAsStateWithLifecycle()
         val sampleText = stringResource(R.string.status_lyrics_preview_text)
+        val configuration = LocalConfiguration.current
+        val maxWidthDp =
+            maxOf(
+                (configuration.screenWidthDp - 16).toFloat(),
+                appearance.widthDp.toFloat(),
+                StatusLyricsAppearance.MIN_WIDTH_DP.toFloat(),
+            )
 
         DisposableEffect(lifecycleOwner, manager, sampleText) {
             val observer =
@@ -126,6 +134,18 @@ class StatusLyricsSettingsScene : StackScene() {
             } else {
                 item {
                     GlassCard {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.status_lyrics_drag_title), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.status_lyrics_drag_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                item {
+                    GlassCard {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             Text(stringResource(R.string.status_lyrics_alignment), style = MaterialTheme.typography.titleMedium)
                             FlowRow {
@@ -153,29 +173,9 @@ class StatusLyricsSettingsScene : StackScene() {
                 item { StatusLyricsColorSettings(appearance, manager) }
                 item {
                     StatusLyricsSlider(
-                        stringResource(R.string.status_lyrics_position_x),
-                        appearance.xDp,
-                        -180f..180f,
-                        "dp",
-                        { manager.updateAppearance(manager.appearance.value.copy(xDp = it), persist = false) },
-                        manager::saveAppearance,
-                    )
-                }
-                item {
-                    StatusLyricsSlider(
-                        stringResource(R.string.status_lyrics_position_y),
-                        appearance.yDp,
-                        0f..240f,
-                        "dp",
-                        { manager.updateAppearance(manager.appearance.value.copy(yDp = it), persist = false) },
-                        manager::saveAppearance,
-                    )
-                }
-                item {
-                    StatusLyricsSlider(
                         stringResource(R.string.status_lyrics_width),
                         appearance.widthDp,
-                        120f..360f,
+                        StatusLyricsAppearance.MIN_WIDTH_DP.toFloat()..maxWidthDp,
                         "dp",
                         { manager.updateAppearance(manager.appearance.value.copy(widthDp = it), persist = false) },
                         manager::saveAppearance,
@@ -185,7 +185,7 @@ class StatusLyricsSettingsScene : StackScene() {
                     StatusLyricsSlider(
                         stringResource(R.string.status_lyrics_text_size),
                         appearance.textSizeSp,
-                        10f..28f,
+                        StatusLyricsAppearance.MIN_TEXT_SIZE_SP.toFloat()..StatusLyricsAppearance.MAX_TEXT_SIZE_SP.toFloat(),
                         "sp",
                         { manager.updateAppearance(manager.appearance.value.copy(textSizeSp = it), persist = false) },
                         manager::saveAppearance,
@@ -195,7 +195,7 @@ class StatusLyricsSettingsScene : StackScene() {
                     StatusLyricsSlider(
                         stringResource(R.string.status_lyrics_opacity),
                         appearance.opacityPercent,
-                        20f..100f,
+                        StatusLyricsAppearance.MIN_OPACITY_PERCENT.toFloat()..StatusLyricsAppearance.MAX_OPACITY_PERCENT.toFloat(),
                         "%",
                         { manager.updateAppearance(manager.appearance.value.copy(opacityPercent = it), persist = false) },
                         manager::saveAppearance,

@@ -1,7 +1,7 @@
 package me.spica27.spicamusic.ui.playlistdetail
 
-import android.net.Uri
 import android.annotation.SuppressLint
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -98,7 +98,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
@@ -108,15 +107,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -130,7 +128,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -166,12 +163,12 @@ import me.spica27.spicamusic.ui.theme.glassSurface
 import me.spica27.spicamusic.ui.widget.AudioCover
 import me.spica27.spicamusic.ui.widget.CoverFallback
 import me.spica27.spicamusic.ui.widget.PlaylistHeroCover
-import me.spica27.spicamusic.ui.widget.rememberPlaylistFirstCover
 import me.spica27.spicamusic.ui.widget.clickHighlight
 import me.spica27.spicamusic.ui.widget.combinedClickHighlight
 import me.spica27.spicamusic.ui.widget.highlightKeyword
 import me.spica27.spicamusic.ui.widget.materialSharedAxisZ
 import me.spica27.spicamusic.ui.widget.rememberIOSOverScrollEffect
+import me.spica27.spicamusic.ui.widget.rememberPlaylistFirstCover
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.core.parameter.parametersOf
@@ -190,7 +187,6 @@ import me.spica27.spicamusic.ui.theme.GlassTextButton as TextButton
 
 // ── 布局尺寸常量（全部 dp，px 一律在 draw/layout 阶段经 density 换算）──────────
 private val HEADER_HEIGHT = 56.dp // 固定顶栏内容区高度（不含状态栏）
-
 
 private val BOTTOM_PLAYER_RESERVED = 200.dp // 悬浮迷你播放器底部预留（全项目惯例值）
 private val MULTI_SELECT_BAR_RESERVED = 120.dp // 两行多选底栏出现时的额外避让
@@ -356,17 +352,20 @@ fun PlaylistDetailScreen(
         val coverBlock = (heroHeight - statusBarTop - HEADER_HEIGHT).coerceAtLeast(1.dp)
         // The paging query follows playlist sort order; the Room relation does not.
         val firstLocalSong = browseSongs.itemSnapshotList.items.firstOrNull()
-        val firstCoverUri = when {
-            firstLocalSong != null -> firstLocalSong.getCoverUri()
-            browseSongs.loadState.refresh is LoadState.NotLoading && browseSongs.itemCount == 0 ->
-                cloudSongs.firstOrNull()?.artworkUri
-            else -> null
-        }
+        val firstCoverUri =
+            when {
+                firstLocalSong != null -> firstLocalSong.getCoverUri()
+                browseSongs.loadState.refresh is LoadState.NotLoading && browseSongs.itemCount == 0 ->
+                    cloudSongs.firstOrNull()?.artworkUri
+                else -> null
+            }
 
-        val cachedFirstCover = rememberPlaylistFirstCover(
-            key = "local:$playlistId", uri = firstCoverUri,
-            empty = browseSongs.loadState.refresh is LoadState.NotLoading && combinedSongCount == 0,
-        )
+        val cachedFirstCover =
+            rememberPlaylistFirstCover(
+                key = "local:$playlistId",
+                uri = firstCoverUri,
+                empty = browseSongs.loadState.refresh is LoadState.NotLoading && combinedSongCount == 0,
+            )
         val playlistCover = (currentPlaylist?.cover ?: playlist.cover)?.takeIf { it.isNotBlank() }?.let(Uri::parse)
         val heroTopInset = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) statusBarTop else 0.dp
 
@@ -412,13 +411,19 @@ fun PlaylistDetailScreen(
             uri = playlistCover,
             fallbackUri = cachedFirstCover,
             albumFallbackUri = firstLocalSong?.getAlbumCoverUri(),
-            modifier = Modifier.fillMaxWidth().height(heroHeight).padding(top = heroTopInset)
-                .graphicsLayer {
-                    alpha = if (!isSearchMode && geometryTransition?.shouldShowTarget() != false) {
-                        1f - collapseProgress()
-                    } else 0f
-                }
-                .then(if (geometryTransition != null) Modifier.geometryTarget(geometryTransition) else Modifier),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(heroHeight)
+                    .padding(top = heroTopInset)
+                    .graphicsLayer {
+                        alpha =
+                            if (!isSearchMode && geometryTransition?.shouldShowTarget() != false) {
+                                1f - collapseProgress()
+                            } else {
+                                0f
+                            }
+                    }.then(if (geometryTransition != null) Modifier.geometryTarget(geometryTransition) else Modifier),
         )
 
         // ── [L1] 浏览态列表（搜索期间滚动位置与 Pager 全程冻结）────────────────────
@@ -431,7 +436,8 @@ fun PlaylistDetailScreen(
                 PaddingValues(
                     top = statusBarTop + HEADER_HEIGHT,
                     bottom =
-                        me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(BOTTOM_PLAYER_RESERVED) +
+                        me.spica27.spicamusic.ui.theme
+                            .adaptivePageBottomPadding(BOTTOM_PLAYER_RESERVED) +
                             if (isMultiSelectMode) MULTI_SELECT_BAR_RESERVED else 0.dp,
                 ),
         ) {
@@ -855,7 +861,10 @@ private fun BrowseTopBar(
             label = "searchAction",
         ) { show ->
             if (show) {
-                IconButton(onClick = onSearchClick, modifier = Modifier.background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f), CircleShape)) {
+                IconButton(
+                    onClick = onSearchClick,
+                    modifier = Modifier.background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f), CircleShape),
+                ) {
                     Icon(
                         Icons.Default.Search,
                         contentDescription = stringResource(R.string.search),
@@ -867,7 +876,10 @@ private fun BrowseTopBar(
             }
         }
         Box {
-            IconButton(onClick = viewModel::showMoreOptionsMenu, modifier = Modifier.background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f), CircleShape)) {
+            IconButton(
+                onClick = viewModel::showMoreOptionsMenu,
+                modifier = Modifier.background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f), CircleShape),
+            ) {
                 Icon(
                     Icons.Default.MoreVert,
                     contentDescription = stringResource(R.string.more),

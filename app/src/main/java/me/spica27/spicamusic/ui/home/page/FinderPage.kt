@@ -101,7 +101,6 @@ import me.spica27.navkit.path.LocalNavigationPath
 import me.spica27.spicamusic.App
 import me.spica27.spicamusic.R
 import me.spica27.spicamusic.cloud.CatalogQueueItem
-import me.spica27.spicamusic.ui.widget.rememberPlaylistFirstCover
 import me.spica27.spicamusic.cloud.CloudCatalogPlaylist
 import me.spica27.spicamusic.cloud.CloudCatalogSong
 import me.spica27.spicamusic.cloud.CloudMusicCatalogViewModel
@@ -141,6 +140,7 @@ import me.spica27.spicamusic.ui.widget.PreloadPlaylistCovers
 import me.spica27.spicamusic.ui.widget.StableAudioCover
 import me.spica27.spicamusic.ui.widget.clickHighlight
 import me.spica27.spicamusic.ui.widget.rememberIOSOverScrollEffect
+import me.spica27.spicamusic.ui.widget.rememberPlaylistFirstCover
 import me.spica27.spicamusic.ui.widget.stableStatusBarTopPadding
 import org.koin.compose.viewmodel.koinActivityViewModel
 
@@ -230,14 +230,15 @@ fun FinderPage() {
     val snackbarMessage by homeViewModel.snackbarMessage.collectAsStateWithLifecycle()
     val cloudCatalog by cloudCatalogViewModel.state.collectAsStateWithLifecycle()
     val currentMedia by playerViewModel.currentMediaItem.collectAsStateWithLifecycle()
-    val knownPlaylistArtwork = remember(cloudCatalog.songs, cloudCatalog.recentCloudSongs, currentMedia) {
-        buildMap {
-            (cloudCatalog.songs + cloudCatalog.recentCloudSongs).forEach { song ->
-                song.artworkUri?.let { put(song.stableId, it) }
+    val knownPlaylistArtwork =
+        remember(cloudCatalog.songs, cloudCatalog.recentCloudSongs, currentMedia) {
+            buildMap {
+                (cloudCatalog.songs + cloudCatalog.recentCloudSongs).forEach { song ->
+                    song.artworkUri?.let { put(song.stableId, it) }
+                }
+                currentMedia?.let { media -> media.mediaMetadata.artworkUri?.let { put(media.mediaId, it) } }
             }
-            currentMedia?.let { media -> media.mediaMetadata.artworkUri?.let { put(media.mediaId, it) } }
         }
-    }
     val dailyPlaylistName = stringResource(R.string.finder_daily_playlist_name)
     val cloudPlaylists = cloudCatalog.remotePlaylists
     val userCloudPlaylists = cloudCatalog.userPlaylists
@@ -402,7 +403,9 @@ fun FinderPage() {
             contentPadding =
                 PaddingValues(
                     top = statusBarTop + 56.dp,
-                    bottom = me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(),
+                    bottom =
+                        me.spica27.spicamusic.ui.theme
+                            .adaptivePageBottomPadding(),
                 ),
             verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
         ) {
@@ -1595,12 +1598,16 @@ private fun CloudPlaylistRail(
             contentType = { "cloud_playlist" },
         ) { item ->
             val firstSong = playlistSongs[item.stableId]?.firstOrNull()
-            val firstCover = rememberPlaylistFirstCover(
-                key = "catalog:${item.stableId}",
-                uri = firstSong?.artworkUri ?: firstSong?.let { knownArtwork[it.stableId] },
-                empty = item.playlist.songCount == 0 && playlistSongs[item.stableId].orEmpty().isEmpty(),
-            )
-            val playlistCover = item.playlist.coverUrl?.takeIf(String::isNotBlank)?.let(Uri::parse)
+            val firstCover =
+                rememberPlaylistFirstCover(
+                    key = "catalog:${item.stableId}",
+                    uri = firstSong?.artworkUri ?: firstSong?.let { knownArtwork[it.stableId] },
+                    empty = item.playlist.songCount == 0 && playlistSongs[item.stableId].orEmpty().isEmpty(),
+                )
+            val playlistCover =
+                item.playlist.coverUrl
+                    ?.takeIf(String::isNotBlank)
+                    ?.let(Uri::parse)
             LaunchedEffect(item.stableId, playlistCover, firstCover) {
                 if (playlistCover == null && firstCover == null && item.playlist.songCount > 0) onLoadFirstCover(item)
             }

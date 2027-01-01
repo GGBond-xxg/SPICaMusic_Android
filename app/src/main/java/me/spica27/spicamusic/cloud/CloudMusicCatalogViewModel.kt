@@ -160,9 +160,11 @@ class CloudMusicCatalogViewModel(
         viewModelScope.launch {
             combine(_state, player.currentTimelineItems, player.isInitialized) { catalog, queue, ready ->
                 if (!ready) return@combine emptyMap<String, MediaMetadata>()
-                val fresh = (catalog.songs + catalog.playlistSongs.values.flatten())
-                    .filter { it.source == CloudSongSource.KUGOU && it.title.isNotBlank() }
-                    .distinctBy(CloudCatalogSong::stableId).associateBy(CloudCatalogSong::stableId)
+                val fresh =
+                    (catalog.songs + catalog.playlistSongs.values.flatten())
+                        .filter { it.source == CloudSongSource.KUGOU && it.title.isNotBlank() }
+                        .distinctBy(CloudCatalogSong::stableId)
+                        .associateBy(CloudCatalogSong::stableId)
                 buildMap {
                     queue.forEach { item ->
                         val song = fresh[item.mediaId] ?: return@forEach
@@ -171,19 +173,33 @@ class CloudMusicCatalogViewModel(
                         val artist = song.artist.ifBlank { old.artist?.toString().orEmpty() }
                         val album = song.album.ifBlank { old.albumTitle?.toString().orEmpty() }
                         val artwork = song.artworkUri ?: old.artworkUri
-                        if (old.title?.toString() != title || old.artist?.toString() != artist ||
-                            old.albumTitle?.toString() != album || old.artworkUri != artwork) {
-                            put(item.mediaId, old.buildUpon().setTitle(title).setDisplayTitle(title)
-                                .setArtist(artist).setAlbumTitle(album).setArtworkUri(artwork).build())
+                        if (old.title?.toString() != title ||
+                            old.artist?.toString() != artist ||
+                            old.albumTitle?.toString() != album ||
+                            old.artworkUri != artwork
+                        ) {
+                            put(
+                                item.mediaId,
+                                old
+                                    .buildUpon()
+                                    .setTitle(title)
+                                    .setDisplayTitle(title)
+                                    .setArtist(artist)
+                                    .setAlbumTitle(album)
+                                    .setArtworkUri(artwork)
+                                    .build(),
+                            )
                         }
                     }
                 }
             }.collect { updates ->
                 if (updates.isNotEmpty()) player.doAction(PlayerAction.UpdateMediaMetadata(updates))
                 val catalog = _state.value
-                recentStore.refreshMetadata((catalog.songs + catalog.playlistSongs.values.flatten())
-                    .filter { it.source == CloudSongSource.KUGOU && it.title.isNotBlank() }
-                    .distinctBy(CloudCatalogSong::stableId))
+                recentStore.refreshMetadata(
+                    (catalog.songs + catalog.playlistSongs.values.flatten())
+                        .filter { it.source == CloudSongSource.KUGOU && it.title.isNotBlank() }
+                        .distinctBy(CloudCatalogSong::stableId),
+                )
             }
         }
         refreshSources()

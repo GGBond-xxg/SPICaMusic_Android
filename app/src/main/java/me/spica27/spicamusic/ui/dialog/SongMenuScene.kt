@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -422,8 +422,16 @@ private fun SongMenuContent(
         Column(
             modifier =
                 Modifier
-                    .then(if (tablet) Modifier.widthIn(max = 560.dp).heightIn(max = (configuration.screenHeightDp.dp - 160.dp).coerceAtLeast(240.dp)) else Modifier)
-                    .fillMaxWidth()
+                    .then(
+                        if (tablet) {
+                            Modifier
+                                .widthIn(
+                                    max = 560.dp,
+                                ).heightIn(max = (configuration.screenHeightDp.dp - 160.dp).coerceAtLeast(240.dp))
+                        } else {
+                            Modifier
+                        },
+                    ).fillMaxWidth()
                     .clip(panelShape)
                     .glassSurface(
                         shape = panelShape,
@@ -434,21 +442,23 @@ private fun SongMenuContent(
                     .navigationBarsPadding()
                     .padding(bottom = 12.dp),
         ) {
-            if (!tablet) Box(
-                modifier =
-                    Modifier
-                        .padding(top = 10.dp)
-                        .width(44.dp)
-                        .height(4.dp)
-                        .clip(
-                            RoundedCornerShape(50),
-                        ).glassSurface(
-                            RoundedCornerShape(50),
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
-                            tint = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
-                            opacity = 0.7f,
-                        ).align(Alignment.CenterHorizontally),
-            )
+            if (!tablet) {
+                Box(
+                    modifier =
+                        Modifier
+                            .padding(top = 10.dp)
+                            .width(44.dp)
+                            .height(4.dp)
+                            .clip(
+                                RoundedCornerShape(50),
+                            ).glassSurface(
+                                RoundedCornerShape(50),
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                                tint = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                                opacity = 0.7f,
+                            ).align(Alignment.CenterHorizontally),
+                )
+            }
             Row(
                 modifier =
                     Modifier

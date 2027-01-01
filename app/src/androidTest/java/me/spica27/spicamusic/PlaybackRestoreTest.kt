@@ -78,10 +78,20 @@ class PlaybackRestoreTest {
             var beforeMetadata = 0L
             instrumentation.runOnMainSync {
                 beforeMetadata = first!!.currentPosition
-                val metadata = item.mediaMetadata.buildUpon().setTitle("Repaired title").setArtist("Repaired artist").build()
+                val metadata =
+                    item.mediaMetadata
+                        .buildUpon()
+                        .setTitle("Repaired title")
+                        .setArtist("Repaired artist")
+                        .build()
                 first!!.doAction(PlayerAction.UpdateMediaMetadata(mapOf(item.mediaId to metadata)))
             }
-            await { first!!.currentMediaItem.value?.mediaMetadata?.title == "Repaired title" }
+            await {
+                first!!
+                    .currentMediaItem.value
+                    ?.mediaMetadata
+                    ?.title == "Repaired title"
+            }
             instrumentation.runOnMainSync {
                 assertTrue(first!!.isPlaying.value)
                 assertTrue(first!!.currentPosition >= beforeMetadata)

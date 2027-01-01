@@ -670,7 +670,9 @@ fun MusicPage() {
             contentPadding =
                 PaddingValues(
                     top = statusBarTop + 56.dp,
-                    bottom = me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(),
+                    bottom =
+                        me.spica27.spicamusic.ui.theme
+                            .adaptivePageBottomPadding(),
                 ),
             verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
             overscrollEffect = rememberIOSOverScrollEffect(Orientation.Vertical),

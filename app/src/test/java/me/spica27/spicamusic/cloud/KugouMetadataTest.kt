@@ -6,7 +6,12 @@ import org.junit.Test
 
 class KugouMetadataTest {
     @Test fun cloudPlaylistReadsNameSingersAndNestedAlbum() {
-        val song = parseKugouSongs(JSONArray("""[{"hash":"0123456789abcdef0123456789abcdef","mixsongid":123,"name":"Artist A、Artist B - Example - Live.mp3","singerinfo":[{"name":"Artist A"},{"name":"Artist B"}],"albuminfo":{"name":"Example Album"},"timelen":234000,"cover":"https://example.com/{size}/cover.jpg"}]""")).single()
+        val song =
+            parseKugouSongs(
+                JSONArray(
+                    """[{"hash":"0123456789abcdef0123456789abcdef","mixsongid":123,"name":"Artist A、Artist B - Example - Live.mp3","singerinfo":[{"name":"Artist A"},{"name":"Artist B"}],"albuminfo":{"name":"Example Album"},"timelen":234000,"cover":"https://example.com/{size}/cover.jpg"}]""",
+                ),
+            ).single()
         assertEquals("Example - Live", song.title)
         assertEquals("Artist A、Artist B", song.artist)
         assertEquals("Example Album", song.album)
@@ -16,7 +21,12 @@ class KugouMetadataTest {
     }
 
     @Test fun searchSchemaKeepsExplicitTitleAndArtist() {
-        val song = parseKugouSongs(JSONArray("""[{"FileHash":"ABCDEF0123456789ABCDEF0123456789","SongName":"<em>Example</em>","SingerName":"Singer","AlbumName":"Album","Duration":123,"AlbumAudioID":456}]""")).single()
+        val song =
+            parseKugouSongs(
+                JSONArray(
+                    """[{"FileHash":"ABCDEF0123456789ABCDEF0123456789","SongName":"<em>Example</em>","SingerName":"Singer","AlbumName":"Album","Duration":123,"AlbumAudioID":456}]""",
+                ),
+            ).single()
         assertEquals("Example", song.title)
         assertEquals("Singer", song.artist)
         assertEquals("Album", song.album)
@@ -24,7 +34,12 @@ class KugouMetadataTest {
     }
 
     @Test fun emptyPrimaryFieldsDoNotHidePlaylistAliases() {
-        val song = parseKugouSongs(JSONArray("""[{"FileHash":"","hash":"0123456789abcdef0123456789abcdef","FileName":"","name":"Singer - Track.flac","SingerName":null,"SongName":"","singerinfo":[]}]""")).single()
+        val song =
+            parseKugouSongs(
+                JSONArray(
+                    """[{"FileHash":"","hash":"0123456789abcdef0123456789abcdef","FileName":"","name":"Singer - Track.flac","SingerName":null,"SongName":"","singerinfo":[]}]""",
+                ),
+            ).single()
         assertEquals("Track", song.title)
         assertEquals("Singer", song.artist)
     }
@@ -37,7 +52,10 @@ class KugouMetadataTest {
     }
 
     @Test fun malformedHashesAreIgnoredAndDuplicateSongsCollapse() {
-        val rows = JSONArray("""[{"hash":"bad","name":"Invalid"},{"hash":"0123456789abcdef0123456789abcdef","name":"Singer - Track.mp3"},{"hash":"0123456789abcdef0123456789abcdef","name":"Singer - Track.mp3"}]""")
+        val rows =
+            JSONArray(
+                """[{"hash":"bad","name":"Invalid"},{"hash":"0123456789abcdef0123456789abcdef","name":"Singer - Track.mp3"},{"hash":"0123456789abcdef0123456789abcdef","name":"Singer - Track.mp3"}]""",
+            )
         assertEquals(1, parseKugouSongs(rows).size)
     }
 }

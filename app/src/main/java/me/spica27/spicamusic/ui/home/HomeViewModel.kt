@@ -42,19 +42,23 @@ class HomeViewModel(
     private val playlistRepository: PlaylistUseCases,
     private val settingsUseCases: SettingsUseCases,
 ) : ViewModel() {
-
     val musicSongSortId = observeMusicSortId(SettingsUseCases.Keys.MUSIC_SONG_SORT_ID)
     val musicAlbumSortId = observeMusicSortId(SettingsUseCases.Keys.MUSIC_ALBUM_SORT_ID)
     val musicArtistSortId = observeMusicSortId(SettingsUseCases.Keys.MUSIC_ARTIST_SORT_ID)
 
     fun setMusicSongSortId(id: String) = setMusicSortId(SettingsUseCases.Keys.MUSIC_SONG_SORT_ID, id)
+
     fun setMusicAlbumSortId(id: String) = setMusicSortId(SettingsUseCases.Keys.MUSIC_ALBUM_SORT_ID, id)
+
     fun setMusicArtistSortId(id: String) = setMusicSortId(SettingsUseCases.Keys.MUSIC_ARTIST_SORT_ID, id)
 
     private fun observeMusicSortId(key: androidx.datastore.preferences.core.Preferences.Key<String>): StateFlow<String> =
         settingsUseCases.getString(key).stateIn(viewModelScope, SharingStarted.Eagerly, settingsUseCases.getInitialString(key))
 
-    private fun setMusicSortId(key: androidx.datastore.preferences.core.Preferences.Key<String>, id: String) {
+    private fun setMusicSortId(
+        key: androidx.datastore.preferences.core.Preferences.Key<String>,
+        id: String,
+    ) {
         viewModelScope.launch {
             try {
                 settingsUseCases.setString(key, id)

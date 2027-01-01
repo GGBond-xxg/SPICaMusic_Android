@@ -31,6 +31,22 @@ class StatusLyricsAppearanceTest {
 
     @Test
     fun restoredInvalidAppearanceCannotCreateUnboundedWindow() {
-        assertEquals(StatusLyricsAppearance(-180, 240, 120, 28, 20), StatusLyricsAppearance(-9999, 9999, -1, 100, -1).sanitized())
+        assertEquals(
+            StatusLyricsAppearance(
+                xDp = -StatusLyricsAppearance.MAX_OFFSET_X_DP,
+                yDp = StatusLyricsAppearance.MAX_OFFSET_Y_DP,
+                widthDp = StatusLyricsAppearance.MIN_WIDTH_DP,
+                textSizeSp = StatusLyricsAppearance.MAX_TEXT_SIZE_SP,
+                opacityPercent = StatusLyricsAppearance.MIN_OPACITY_PERCENT,
+            ),
+            StatusLyricsAppearance(-9999, 99999, -1, 100, -1).sanitized(),
+        )
+    }
+
+    @Test
+    fun tabletSizedPositionIsKeptInsideUsableArea() {
+        // 1238 x 760 dp landscape tablet usable area (density 2.5): a 400 x 40 dp lyric.
+        val bounds = statusLyricsBounds(3095, 1900, 1000, 100, 5000, 5000)
+        assertEquals(StatusLyricsBounds(1000, 100, 1047, 1800), bounds)
     }
 }

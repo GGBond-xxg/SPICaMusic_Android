@@ -149,15 +149,20 @@ class CloudRecentStore(
         val fresh = songs.associateBy(CloudCatalogSong::stableId)
         if (fresh.isEmpty()) return
         var changed = false
-        val updated = read().map { recent ->
-            val song = fresh[recent.song.stableId] ?: return@map recent
-            val old = recent.song
-            val repaired = old.copy(title = song.title.ifBlank { old.title },
-                artist = song.artist.ifBlank { old.artist }, album = song.album.ifBlank { old.album },
-                artworkUrl = song.artworkUri?.toString() ?: old.artworkUrl)
-            if (repaired != old) changed = true
-            recent.copy(song = repaired)
-        }
+        val updated =
+            read().map { recent ->
+                val song = fresh[recent.song.stableId] ?: return@map recent
+                val old = recent.song
+                val repaired =
+                    old.copy(
+                        title = song.title.ifBlank { old.title },
+                        artist = song.artist.ifBlank { old.artist },
+                        album = song.album.ifBlank { old.album },
+                        artworkUrl = song.artworkUri?.toString() ?: old.artworkUrl,
+                    )
+                if (repaired != old) changed = true
+                recent.copy(song = repaired)
+            }
         if (changed) {
             write(updated)
             _revision.update(Long::inc)

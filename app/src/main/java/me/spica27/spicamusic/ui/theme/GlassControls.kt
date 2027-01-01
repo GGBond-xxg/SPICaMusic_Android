@@ -8,15 +8,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import me.spica27.spicamusic.R
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,10 +20,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import me.spica27.spicamusic.R
 
 @Composable
 fun GlassAlertDialog(
@@ -289,22 +289,43 @@ private fun TabletSheetDialog(
     val maxHeight = (configuration.screenHeightDp.dp - 96.dp).coerceAtLeast(240.dp)
     val maxWidth = if (configuration.screenWidthDp >= 1000) 680.dp else 560.dp
     val glass = LocalGlassEnabled.current
-    Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
         TabletDialogSystemBars()
         GlassWindowBackdrop {
             val shape = RoundedCornerShape(28.dp)
             Surface(
-                modifier = modifier.widthIn(max = maxWidth).fillMaxWidth().heightIn(max = maxHeight)
-                    .then(if (glass) Modifier.glassSurface(shape, containerColor, tint = containerColor, opacity = 0.82f, frosted = true) else Modifier),
+                modifier =
+                    modifier
+                        .widthIn(max = maxWidth)
+                        .fillMaxWidth()
+                        .heightIn(max = maxHeight)
+                        .then(
+                            if (glass) {
+                                Modifier.glassSurface(
+                                    shape,
+                                    containerColor,
+                                    tint = containerColor,
+                                    opacity = 0.82f,
+                                    frosted = true,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ),
                 shape = shape,
                 color = containerColor,
                 contentColor = contentColor,
                 tonalElevation = 6.dp,
             ) {
                 Column {
-                    if (showCloseButton) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
-                        IconButton(onClick = onDismissRequest) {
-                            Icon(Icons.Default.Close, stringResource(R.string.close))
+                    if (showCloseButton) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
+                            IconButton(onClick = onDismissRequest) {
+                                Icon(Icons.Default.Close, stringResource(R.string.close))
+                            }
                         }
                     }
                     content()

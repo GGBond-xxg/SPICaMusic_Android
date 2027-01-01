@@ -18,6 +18,7 @@ import android.provider.Settings
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.TextView
@@ -45,6 +46,11 @@ class SystemStatusLyricsManager(
     private var textView: TextView? = null
     private var lastLayout: StatusLyricsBounds? = null
     private var lastAppearance: StatusLyricsAppearance? = null
+    private var lastArea: OverlayArea? = null
+    private var lastEditing = false
+    private var dragStartRawX = 0f
+    private var dragStartRawY = 0f
+    private var dragStartBounds: StatusLyricsBounds? = null
     private var lastNativeKey: List<String>? = null
     private var nativePosted = false
     private var nativeNotification: Notification? = null
@@ -272,21 +278,11 @@ class SystemStatusLyricsManager(
     private fun showOverlay(line: String) {
         if (SystemClock.uptimeMillis() < nextOverlayAttemptMs) return
         val style = appearance.value
-        val metrics = app.resources.displayMetrics
+        val density = app.resources.displayMetrics.density
 
-        fun dp(value: Int) = (value * metrics.density).roundToInt()
-        val available =
-            if (Build.VERSION.SDK_INT >= 30) {
-                val windowMetrics = windows.currentWindowMetrics
-                val insets =
-                    windowMetrics.windowInsets.getInsetsIgnoringVisibility(
-                        WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
-                    )
-                (windowMetrics.bounds.width() - insets.left - insets.right) to
-                    (windowMetrics.bounds.height() - insets.top - insets.bottom)
-            } else {
-                metrics.widthPixels to metrics.heightPixels
-            }
+        fun dp(value: Int) = (value * density).roundToInt()
+        val area = overlayArea()
+        val editing = adjustmentText != null
         val view =
             textView ?: TextView(app).apply {
                 setSingleLine(true)
@@ -295,6 +291,7 @@ class SystemStatusLyricsManager(
                 isSelected = true
                 importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 setPadding(dp(8), dp(2), dp(8), dp(2))
+                setOnTouchListener { _, event -> handleOverlayTouch(event) }
             }
         // Re-evaluate scaled pixels after a system font-size change, even with unchanged preferences.
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, style.textSizeSp.toFloat())
@@ -311,8 +308,8 @@ class SystemStatusLyricsManager(
         val font = view.paint.fontMetricsInt
         val bounds =
             statusLyricsBounds(
-                available.first,
-                available.second,
+                area.width,
+                area.height,
                 dp(style.widthDp),
                 font.bottom - font.top + dp(8),
                 dp(style.xDp),
@@ -324,11 +321,16 @@ class SystemStatusLyricsManager(
                     bounds.width,
                     bounds.height,
                     WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                    // Only the visible settings editor accepts touches, so the lyric can be dragged
+                    // to any position. Normal playback output stays fully touch-transparent.
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        (if (editing) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE),
                     PixelFormat.TRANSLUCENT,
                 ).apply {
-                    gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                    x = bounds.x
+                    // The window's parent frame is already the usable area below the status bar
+                    // (TOP|START coordinates are relative to that frame, not to the raw display).
+                    gravity = Gravity.TOP or Gravity.START
+                    x = (area.width - bounds.width) / 2 + bounds.x
                     y = bounds.y
                     // Android 12 blocks pass-through touches above the platform obscuring-opacity limit.
                     alpha =
@@ -344,11 +346,13 @@ class SystemStatusLyricsManager(
             if (textView == null) {
                 windows.addView(view, params)
                 textView = view
-            } else if (lastLayout != bounds || lastAppearance != style) {
+            } else if (lastLayout != bounds || lastAppearance != style || lastEditing != editing) {
                 windows.updateViewLayout(view, params)
             }
             lastLayout = bounds
             lastAppearance = style
+            lastArea = area
+            lastEditing = editing
         }.onFailure {
             Timber.tag(TAG).w(it, "Status lyric overlay could not be displayed")
             removeOverlay()
@@ -356,12 +360,88 @@ class SystemStatusLyricsManager(
         }
     }
 
+    /** Usable area below system bars and cutouts, matching the overlay's parent frame. */
+    private fun overlayArea(): OverlayArea {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val windowMetrics = windows.currentWindowMetrics
+            val insets =
+                windowMetrics.windowInsets.getInsetsIgnoringVisibility(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+                )
+            val bounds = windowMetrics.bounds
+            val width = (bounds.width() - insets.left - insets.right).coerceAtLeast(1)
+            val height = (bounds.height() - insets.top - insets.bottom).coerceAtLeast(1)
+            return OverlayArea(width, height)
+        }
+        val metrics = app.resources.displayMetrics
+        return OverlayArea(metrics.widthPixels.coerceAtLeast(1), metrics.heightPixels.coerceAtLeast(1))
+    }
+
+    /**
+     * The settings page shows the real overlay as a live sample. While it is open the overlay
+     * accepts touches and can be dragged anywhere inside the usable area; positions are stored
+     * in dp and clamped against the current geometry.
+     */
+    private fun handleOverlayTouch(event: MotionEvent): Boolean {
+        if (adjustmentText == null) return false
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val bounds = lastLayout ?: return false
+                dragStartRawX = event.rawX
+                dragStartRawY = event.rawY
+                dragStartBounds = bounds
+                textView?.isPressed = true
+                return true
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                val area = lastArea ?: return false
+                val start = dragStartBounds ?: return false
+                val density = app.resources.displayMetrics.density
+                val moved =
+                    statusLyricsBounds(
+                        area.width,
+                        area.height,
+                        start.width,
+                        start.height,
+                        (start.x + (event.rawX - dragStartRawX)).roundToInt(),
+                        (start.y + (event.rawY - dragStartRawY)).roundToInt(),
+                    )
+                val newXDp = (moved.x / density).roundToInt()
+                val newYDp = (moved.y / density).roundToInt()
+                val current = appearance.value
+                if (newXDp != current.xDp || newYDp != current.yDp) {
+                    updateAppearance(current.copy(xDp = newXDp, yDp = newYDp), persist = false)
+                }
+                return true
+            }
+
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL,
+            -> {
+                textView?.isPressed = false
+                dragStartBounds = null
+                saveAppearance()
+                return true
+            }
+        }
+        return false
+    }
+
     private fun removeOverlay() {
         textView?.let { runCatching { windows.removeViewImmediate(it) } }
         textView = null
         lastLayout = null
         lastAppearance = null
+        lastArea = null
+        lastEditing = false
+        dragStartBounds = null
     }
+
+    private data class OverlayArea(
+        val width: Int,
+        val height: Int,
+    )
 
     private fun readAppearance(): StatusLyricsAppearance =
         runCatching {

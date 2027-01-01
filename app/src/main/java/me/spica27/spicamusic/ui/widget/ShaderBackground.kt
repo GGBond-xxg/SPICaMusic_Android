@@ -649,33 +649,48 @@ private class EffectShaderRenderer(
                     n2 * (0.3 + uMidFreq * 0.08) +
                     n3 * (0.2 + uHighFreq * 0.05);
 
-                float rippleNormalized = (ripple + 1.0) * 0.5;
-                float rippleStrength = 0.14 + uMusicLevel * 0.02 + uBeat * 0.03 + uMidFreq * 0.05;
+                float rippleNormalized = clamp((ripple + 1.0) * 0.5, 0.0, 1.0);
+                float energy = clamp(
+                    uMusicLevel * 0.18 + uBeat * 0.14 + uMidFreq * 0.10 + uHighFreq * 0.06,
+                    0.0,
+                    0.45
+                );
 
                 vec3 hsv = rgb2hsv(uColor.rgb);
                 float hueShift =
-                    (uBeat * 0.06 + uMidFreq * 0.04 + uHighFreq * 0.03) *
+                    (uBeat * 0.10 + uMidFreq * 0.06 + uHighFreq * 0.04) *
                     sin(time * 0.5 + dist * 2.0);
                 hsv.x = fract(hsv.x + hueShift);
-                hsv.y = clamp(hsv.y + uMusicLevel * 0.12, 0.3, 1.0);
+                if (uIsDarkMode > 0.5) {
+                    hsv.y = clamp(max(hsv.y, 0.42) + energy * 0.35, 0.42, 1.0);
+                    hsv.z = clamp(mix(hsv.z, 0.82, 0.35), 0.34, 0.95);
+                } else {
+                    hsv.y = clamp(max(hsv.y, 0.46) + energy * 0.3, 0.46, 1.0);
+                    hsv.z = clamp(mix(hsv.z, 0.74, 0.45), 0.50, 0.94);
+                }
                 vec3 dynamicColor = hsv2rgb(hsv);
+
+                // Two-octave flow field: broad colour currents plus fine highlights. The previous
+                // strength (~0.14) made both themes almost indistinguishable from a flat colour.
+                float currentField = smoothstep(0.16, 0.82, rippleNormalized);
+                float highlight = smoothstep(0.55, 0.95, rippleNormalized);
 
                 vec3 col;
                 if (uIsDarkMode > 0.5) {
-                    vec3 darkBg = vec3(0.08, 0.08, 0.08);
-                    float radialGrad = 1.0 - smoothstep(0.0, 1.2, dist);
-                    vec3 rippleColor = mix(dynamicColor, uColor.rgb, 0.5);
-                    col = mix(darkBg, rippleColor, rippleNormalized * rippleStrength);
-                    float centerGlow = radialGrad * radialGrad;
-                    col += dynamicColor * centerGlow * (0.1 + uBeat * 0.08);
-                    float sparkle = pow(max(0.0, n3), 3.0) * uHighFreq;
-                    col += vec3(1.0, 0.9, 0.8) * sparkle * 0.06;
+                    vec3 darkBg = vec3(0.055, 0.055, 0.07);
+                    vec3 flowColor = mix(dynamicColor, uColor.rgb, 0.28);
+                    col = mix(darkBg, flowColor, clamp(currentField * (0.72 + energy), 0.0, 1.0));
+                    col = mix(col, mix(dynamicColor, vec3(1.0), 0.18), highlight * 0.32);
+                    float radialGrad = 1.0 - smoothstep(0.0, 1.25, dist);
+                    col += dynamicColor * radialGrad * radialGrad * (0.14 + uBeat * 0.10);
                 } else {
-                    vec3 lightBg = vec3(0.98, 0.98, 0.98);
-                    vec3 softColor = mix(lightBg, dynamicColor, 0.5);
-                    col = mix(lightBg, softColor, rippleNormalized * rippleStrength * 0.65);
-                    float centerGlow = 1.0 - smoothstep(0.0, 1.0, dist);
-                    col = mix(col, softColor, centerGlow * (0.17 + uBeat * 0.04));
+                    vec3 lightBg = vec3(0.975, 0.975, 0.985);
+                    vec3 flowLoose = mix(lightBg, dynamicColor, 0.78);
+                    vec3 flowDeep = mix(lightBg, dynamicColor, 0.92);
+                    col = mix(lightBg, flowLoose, clamp(currentField * (0.82 + energy), 0.0, 1.0));
+                    col = mix(col, flowDeep, highlight * 0.55);
+                    float centerGlow = 1.0 - smoothstep(0.0, 1.05, dist);
+                    col = mix(col, flowLoose, centerGlow * (0.25 + uBeat * 0.10));
                 }
 
                 gl_FragColor = vec4(col, 1.0);

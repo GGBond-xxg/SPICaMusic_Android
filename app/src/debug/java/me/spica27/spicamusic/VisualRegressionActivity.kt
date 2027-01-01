@@ -43,17 +43,22 @@ class VisualRegressionActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent.getStringExtra("scene") == "crash") {
-            val preview = me.spica27.spicamusic.crash.Crash(
-                title = "Layout preview",
-                message = "用于检查平板崩溃页面的布局，此预览不会触发异常。",
-                causeClass = "me.spica27.spicamusic.DebugLayoutPreview",
-                causeFile = "LayoutPreview.kt", causeLine = "1",
-                buildVersion = BuildConfig.VERSION_NAME,
-                deviceInfo = "${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}",
-                stackTrace = (1..30).joinToString("\n") { "Preview frame $it: layout diagnostics / scrollable details" },
+            val preview =
+                me.spica27.spicamusic.crash.Crash(
+                    title = "Layout preview",
+                    message = "用于检查平板崩溃页面的布局，此预览不会触发异常。",
+                    causeClass = "me.spica27.spicamusic.DebugLayoutPreview",
+                    causeFile = "LayoutPreview.kt",
+                    causeLine = "1",
+                    buildVersion = BuildConfig.VERSION_NAME,
+                    deviceInfo = "${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}",
+                    stackTrace = (1..30).joinToString("\n") { "Preview frame $it: layout diagnostics / scrollable details" },
+                )
+            startActivity(
+                android.content
+                    .Intent(this, me.spica27.spicamusic.crash.CrashActivity::class.java)
+                    .putExtra(me.spica27.spicamusic.crash.CrashActivity.ARG_CLASH_MODEL, preview),
             )
-            startActivity(android.content.Intent(this, me.spica27.spicamusic.crash.CrashActivity::class.java)
-                .putExtra(me.spica27.spicamusic.crash.CrashActivity.ARG_CLASH_MODEL, preview))
             finish()
             return
         }
@@ -67,13 +72,30 @@ class VisualRegressionActivity :
         val dark = intent.getBooleanExtra("dark", true)
         val scale = intent.getFloatExtra("fontScale", 1f).coerceIn(1f, 2f)
         setContent {
-            val configuration = android.content.res.Configuration(LocalConfiguration.current).apply {
-                if (intent.getBooleanExtra("phone", false)) {
-                    screenWidthDp = 375
-                    smallestScreenWidthDp = 375
+            val configuration =
+                android.content.res.Configuration(LocalConfiguration.current).apply {
+                    if (intent.getBooleanExtra("phone", false)) {
+                        screenWidthDp = 375
+                        smallestScreenWidthDp = 375
+                    }
                 }
-            }
-            CompositionLocalProvider(LocalConfiguration provides configuration, LocalDensity provides Density(if (intent.getBooleanExtra("tablet", false)) (android.content.res.Resources.getSystem().configuration.densityDpi / 160f) else LocalDensity.current.density, scale)) {
+            CompositionLocalProvider(
+                LocalConfiguration provides configuration,
+                LocalDensity provides
+                    Density(
+                        if (intent.getBooleanExtra("tablet", false)) {
+                            (
+                                android.content.res.Resources
+                                    .getSystem()
+                                    .configuration.densityDpi /
+                                    160f
+                            )
+                        } else {
+                            LocalDensity.current.density
+                        },
+                        scale,
+                    ),
+            ) {
                 SPICaMusicTheme(
                     darkTheme = dark,
                     themeColor = Color(0xFF103D5A),
@@ -112,7 +134,8 @@ class VisualRegressionActivity :
                                 if (scene == "tabletPlayer") {
                                     Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                                         Box(Modifier.width(360.dp).fillMaxHeight()) {
-                                            me.spica27.spicamusic.ui.player.ExpandedPlayerScreen(onCollapse = {})
+                                            me.spica27.spicamusic.ui.player
+                                                .ExpandedPlayerScreen(onCollapse = {})
                                         }
                                     }
                                 } else if (scene == "player") {

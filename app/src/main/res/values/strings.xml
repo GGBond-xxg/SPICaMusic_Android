@@ -987,8 +987,8 @@
   <string name="status_lyrics_preview">Layout preview</string>
   <string name="status_lyrics_preview_hint">Schematic preview. Changes apply when you release a slider. The actual position adapts to screen size and rotation.</string>
   <string name="status_lyrics_preview_text">Let the music stay with you</string>
-  <string name="status_lyrics_position_x">Horizontal offset from center</string>
-  <string name="status_lyrics_position_y">Distance below status bar</string>
+  <string name="status_lyrics_drag_title">Drag to reposition</string>
+  <string name="status_lyrics_drag_hint">Press and drag the lyric shown at the top of the screen to move it anywhere. The position is saved when you let go.</string>
   <string name="status_lyrics_width">Width</string>
   <string name="status_lyrics_text_size">Text size</string>
   <string name="status_lyrics_opacity">Text opacity</string>

@@ -14,7 +14,9 @@ enum class StatusLyricsAlignment(
 }
 
 data class StatusLyricsAppearance(
+    /** Offset from the horizontal center of the usable screen area. */
     val xDp: Int = 0,
+    /** Distance from the top of the usable screen area. */
     val yDp: Int = 0,
     val widthDp: Int = 240,
     val textSizeSp: Int = 14,
@@ -23,17 +25,31 @@ data class StatusLyricsAppearance(
     val alignment: StatusLyricsAlignment = StatusLyricsAlignment.CENTER,
 ) {
     val textColorArgb: Int
-        get() = ((opacityPercent.coerceIn(20, 100) * 255 / 100) shl 24) or (colorRgb and 0xFFFFFF)
+        get() = ((opacityPercent.coerceIn(MIN_OPACITY_PERCENT, MAX_OPACITY_PERCENT) * 255 / 100) shl 24) or (colorRgb and 0xFFFFFF)
 
+    // Position is kept intentionally broad: phones, foldables and tablets have very different
+    // usable areas. The actual on-screen bounds are clamped against the current window geometry
+    // by [statusLyricsBounds] every time the overlay is laid out.
     fun sanitized(): StatusLyricsAppearance =
         copy(
-            xDp = xDp.coerceIn(-180, 180),
-            yDp = yDp.coerceIn(0, 240),
-            widthDp = widthDp.coerceIn(120, 360),
-            textSizeSp = textSizeSp.coerceIn(10, 28),
-            opacityPercent = opacityPercent.coerceIn(20, 100),
+            xDp = xDp.coerceIn(-MAX_OFFSET_X_DP, MAX_OFFSET_X_DP),
+            yDp = yDp.coerceIn(0, MAX_OFFSET_Y_DP),
+            widthDp = widthDp.coerceIn(MIN_WIDTH_DP, MAX_WIDTH_DP),
+            textSizeSp = textSizeSp.coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP),
+            opacityPercent = opacityPercent.coerceIn(MIN_OPACITY_PERCENT, MAX_OPACITY_PERCENT),
             colorRgb = colorRgb and 0xFFFFFF,
         )
+
+    companion object {
+        const val MIN_WIDTH_DP = 120
+        const val MAX_WIDTH_DP = 2000
+        const val MIN_TEXT_SIZE_SP = 10
+        const val MAX_TEXT_SIZE_SP = 40
+        const val MIN_OPACITY_PERCENT = 20
+        const val MAX_OPACITY_PERCENT = 100
+        const val MAX_OFFSET_X_DP = 2000
+        const val MAX_OFFSET_Y_DP = 3000
+    }
 }
 
 internal data class StatusLyricsBounds(

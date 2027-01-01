@@ -138,6 +138,7 @@ private object LyricUIConstants {
 enum class LyricsDisplayMode {
     Fullscreen,
     Compact,
+
     /** Tablet now-playing excerpt: smaller type and tighter spacing for long lines. */
     PlayerPreview,
 }
@@ -235,8 +236,19 @@ private fun rememberLyricsUIStyle(
                 LyricsUIStyle(
                     mainTextStyle = typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontFamily = fontFamily),
                     translationTextStyle = typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp, fontFamily = fontFamily),
-                    wordsTextStyle = typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontFamily),
-                    wordsTranslationTextStyle = typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp, fontFamily = fontFamily),
+                    wordsTextStyle =
+                        typography.bodyLarge.copy(
+                            fontSize = 18.sp,
+                            lineHeight = 24.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = fontFamily,
+                        ),
+                    wordsTranslationTextStyle =
+                        typography.bodySmall.copy(
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            fontFamily = fontFamily,
+                        ),
                     activeScale = 1.02f,
                     scaleSafetyGutter = 4.dp,
                     itemSpacing = 6.dp,

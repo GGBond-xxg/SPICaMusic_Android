@@ -15,15 +15,14 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -65,7 +65,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
@@ -101,8 +100,8 @@ import me.spica27.spicamusic.ui.theme.appPageBackground
 import me.spica27.spicamusic.ui.theme.glassSurface
 import me.spica27.spicamusic.ui.widget.AudioCover
 import me.spica27.spicamusic.ui.widget.PlaylistHeroCover
-import me.spica27.spicamusic.ui.widget.rememberPlaylistFirstCover
 import me.spica27.spicamusic.ui.widget.StableAudioCover
+import me.spica27.spicamusic.ui.widget.rememberPlaylistFirstCover
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -774,7 +773,9 @@ class NeteasePlaylistScene(
                         start = 0.dp,
                         end = 0.dp,
                         top = 0.dp,
-                        bottom = me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(),
+                        bottom =
+                            me.spica27.spicamusic.ui.theme
+                                .adaptivePageBottomPadding(),
                     ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -783,7 +784,10 @@ class NeteasePlaylistScene(
                         name = value.playlist.name,
                         coverCacheKey = "catalog:${value.stableId}",
                         songCount = songs.size.takeIf { it > 0 } ?: value.playlist.songCount,
-                        coverUri = value.playlist.coverUrl?.takeIf(String::isNotBlank)?.let(Uri::parse),
+                        coverUri =
+                            value.playlist.coverUrl
+                                ?.takeIf(String::isNotBlank)
+                                ?.let(Uri::parse),
                         firstTrackCoverUri = songs.firstOrNull()?.artworkUri,
                         transition = transition,
                         playEnabled = songs.isNotEmpty(),
@@ -909,7 +913,9 @@ class QqPlaylistScene(
                         start = 0.dp,
                         end = 0.dp,
                         top = 0.dp,
-                        bottom = me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(),
+                        bottom =
+                            me.spica27.spicamusic.ui.theme
+                                .adaptivePageBottomPadding(),
                     ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -1086,7 +1092,9 @@ class CloudUserPlaylistScene(
                         start = 0.dp,
                         end = 0.dp,
                         top = 0.dp,
-                        bottom = me.spica27.spicamusic.ui.theme.adaptivePageBottomPadding(),
+                        bottom =
+                            me.spica27.spicamusic.ui.theme
+                                .adaptivePageBottomPadding(),
                     ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -1193,11 +1201,19 @@ private fun OnlinePlaylistHeader(
         PlaylistHeroCover(
             uri = coverUri,
             fallbackUri = rememberPlaylistFirstCover(coverCacheKey, firstTrackCoverUri, empty = songCount == 0),
-            modifier = Modifier.fillMaxWidth().height(heroHeight)
-                .padding(top = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600)
-                    WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp)
-                .then(if (transition != null) Modifier.geometryTarget(transition) else Modifier)
-                .graphicsLayer { alpha = if (transition?.shouldShowTarget() != false) 1f else 0f },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(heroHeight)
+                    .padding(
+                        top =
+                            if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) {
+                                WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                            } else {
+                                0.dp
+                            },
+                    ).then(if (transition != null) Modifier.geometryTarget(transition) else Modifier)
+                    .graphicsLayer { alpha = if (transition?.shouldShowTarget() != false) 1f else 0f },
         )
         Column(Modifier.padding(horizontal = 20.dp)) {
             Text(
@@ -1847,23 +1863,44 @@ private fun RemoteSceneScaffold(
                 TopAppBar(
                     colors =
                         TopAppBarDefaults.topAppBarColors(
-                            containerColor = if (playlistAppearance && headerVisible) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
+                            containerColor =
+                                if (playlistAppearance &&
+                                    headerVisible
+                                ) {
+                                    androidx.compose.ui.graphics.Color.Transparent
+                                } else {
+                                    MaterialTheme.colorScheme.background
+                                },
                         ),
                     title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
-                        IconButton(onClick = onBack,
-                            modifier = if (playlistAppearance && headerVisible) Modifier.background(
-                                MaterialTheme.colorScheme.background.copy(alpha = 0.8f), RoundedCornerShape(24.dp),
-                            ) else Modifier) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier =
+                                if (playlistAppearance && headerVisible) {
+                                    Modifier.background(
+                                        MaterialTheme.colorScheme.background.copy(alpha = 0.8f),
+                                        RoundedCornerShape(24.dp),
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                        ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
                         }
                     },
                     actions = {
                         if (playlistAppearance && headerVisible) {
-                            Row(Modifier.padding(end = 8.dp).background(
-                                MaterialTheme.colorScheme.background.copy(alpha = 0.8f), RoundedCornerShape(24.dp),
-                            ), content = actions)
-                        } else actions()
+                            Row(
+                                Modifier.padding(end = 8.dp).background(
+                                    MaterialTheme.colorScheme.background.copy(alpha = 0.8f),
+                                    RoundedCornerShape(24.dp),
+                                ),
+                                content = actions,
+                            )
+                        } else {
+                            actions()
+                        }
                     },
                 )
             },

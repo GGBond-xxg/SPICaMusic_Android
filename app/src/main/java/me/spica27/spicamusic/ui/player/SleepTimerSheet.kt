@@ -144,20 +144,22 @@ fun SleepTimerSheet(
                         .padding(bottom = Spacing.Large),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (!tablet) Box(
-                    modifier =
-                        Modifier
-                            .padding(top = Spacing.Small, bottom = Spacing.ExtraSmall)
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(
-                                CircleShape,
-                            ).glassSurface(
-                                CircleShape,
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-                                opacity = 0.7f,
-                            ),
-                )
+                if (!tablet) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .padding(top = Spacing.Small, bottom = Spacing.ExtraSmall)
+                                .size(width = 36.dp, height = 4.dp)
+                                .clip(
+                                    CircleShape,
+                                ).glassSurface(
+                                    CircleShape,
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                                    opacity = 0.7f,
+                                ),
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

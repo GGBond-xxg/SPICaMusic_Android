@@ -25,3 +25,5 @@ local.properties
 /.claude/
 /.idea/
 /.idea/shelf/
+
+/.workbuddy/
